@@ -3,11 +3,14 @@ import {
   resolveDocument,
   Settle,
   settings,
+  TraceRecorder,
   universeFrames,
   VisualPlayer,
   type Document,
+  type ParameterTrace,
   type Pose,
   type ResolvedDocument,
+  type TraceTarget,
 } from "@refrata/core";
 import type { DmxLive } from "@refrata/protocol";
 
@@ -31,7 +34,8 @@ export interface OutputLoopOptions {
  * Frame per Universe, hand the Outputs the frames the Output Delay lets go,
  * and keep the latest resolved values, the dark included, and the latest
  * frames, not delayed, for the Resolved Stream, the Universe View and the
- * CLI.
+ * CLI. When anyone wants a Parameter Trace, the tick's own Resolve and
+ * Settle record it, so it is the trace of the frame that went out.
  * It runs whenever an Installation with a Universe is open, Outputs or not.
  * The Visual instances, the fade envelopes and the wheel positions live
  * here and nowhere else: playing a Scene, the playing one included, makes
@@ -58,6 +62,12 @@ export class OutputLoop {
   readonly #settle = new Settle();
   readonly #delay: FrameDelay;
   #steppedAt: number | undefined;
+  readonly #traceSources = new Set<() => readonly TraceTarget[]>();
+  #pendingTraces: {
+    readonly target: TraceTarget;
+    readonly resolve: (trace: ParameterTrace | null) => void;
+  }[] = [];
+  #traces: TraceRecorder | undefined;
 
   constructor(options: OutputLoopOptions) {
     this.#options = options;
@@ -91,6 +101,24 @@ export class OutputLoop {
   /** The pose of every Geometry Visual instance after the last tick, by Layer id. */
   poses(): ReadonlyMap<string, Pose> {
     return this.#visuals.poses();
+  }
+
+  /** Asks every tick to record the traces `source` names; returns the removal. */
+  traceSource(source: () => readonly TraceTarget[]): () => void {
+    this.#traceSources.add(source);
+    return () => this.#traceSources.delete(source);
+  }
+
+  /** The Parameter Traces the last tick recorded, or undefined when nobody wanted one. */
+  traces(): TraceRecorder | undefined {
+    return this.#traces;
+  }
+
+  /** The Parameter Trace of `target` from the next tick; null when its Element does not exist. */
+  traceOnce(target: TraceTarget): Promise<ParameterTrace | null> {
+    return new Promise((resolve) => {
+      this.#pendingTraces.push({ target, resolve });
+    });
   }
 
   /** Fires after every tick with the values just resolved. */
@@ -161,21 +189,33 @@ export class OutputLoop {
     const dt =
       this.#steppedAt === undefined ? 0 : (steppedAt - this.#steppedAt) / 1_000;
     this.#steppedAt = steppedAt;
+    const pending = this.#pendingTraces;
+    this.#pendingTraces = [];
     if (document === undefined) {
       this.#resolved = new Map();
       this.#frames = new Map();
+      this.#traces = undefined;
       this.#delay.clear();
+      for (const { resolve } of pending) resolve(null);
       return;
     }
-    this.#resolved = this.#settle.step(
+    const targets = [
+      ...pending.map(({ target }) => target),
+      ...[...this.#traceSources].flatMap((source) => source()),
+    ];
+    const recorder =
+      targets.length === 0 ? undefined : new TraceRecorder(targets);
+    const resolved = resolveDocument(
       document,
-      resolveDocument(
-        document,
-        this.#visuals.step(document, dt),
-        this.#fades.step(document, dt),
-      ),
-      dt,
+      this.#visuals.step(document, dt),
+      this.#fades.step(document, dt),
+      recorder,
     );
+    this.#resolved = this.#settle.step(document, resolved, dt);
+    recorder?.settle(resolved, this.#resolved);
+    this.#traces = recorder;
+    for (const { target, resolve } of pending)
+      resolve(recorder?.trace(target) ?? null);
     this.#frames = universeFrames(document, this.#resolved);
     const due = this.#delay.step(
       this.#frames,

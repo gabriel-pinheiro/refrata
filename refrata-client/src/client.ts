@@ -176,6 +176,27 @@ export class RefrataClient {
     this.#send({ type: "poses", documentId, layerIds: [...layerIds] });
   }
 
+  /**
+   * Pins the Element and Attributes this client wants a Parameter Trace of
+   * (empty Attributes stop it). The trace lands in the document's view
+   * under `traceOf`. Re-sent by itself after a reconnect.
+   */
+  trace(
+    documentId: string,
+    element: string,
+    attributes: readonly string[],
+  ): void {
+    const view = this.#views.get(documentId);
+    if (view === undefined) return;
+    view.setTraced(element, attributes);
+    this.#send({
+      type: "trace",
+      documentId,
+      element,
+      attributes: [...attributes],
+    });
+  }
+
   /** Latest-wins per address; flushed once per frame. */
   input(documentId: string, address: string, value: unknown): void {
     this.#inputs.set(`${documentId}\u0000${address}`, {
@@ -230,6 +251,14 @@ export class RefrataClient {
         type: "poses",
         documentId: view.documentId,
         layerIds: [...layers],
+      });
+    const traced = view.traced();
+    if (traced !== undefined)
+      this.#send({
+        type: "trace",
+        documentId: view.documentId,
+        element: traced.element,
+        attributes: [...traced.attributes],
       });
   }
 
@@ -359,6 +388,9 @@ export class RefrataClient {
         this.#views
           .get(parsed.documentId)
           ?.applyPose(parsed.layerId, parsed.pose);
+        break;
+      case "trace":
+        this.#views.get(parsed.documentId)?.applyTrace(parsed.trace);
         break;
       case "event":
         this.#views.get(parsed.documentId)?.receiveEvent(parsed.address);

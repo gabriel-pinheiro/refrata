@@ -756,6 +756,22 @@ discrete gamut is snapped to its swatch as part of Resolve, so Filters, Studio
 and Encoding all see the swatch the fixture will actually show. Resolve happens
 in the Runtime at the Output rate; Studio shows resolved values it is streamed.
 
+### Parameter Trace
+
+Why an Element's Parameter has the value it has: pinned to one Element and
+some of its Parameters, it shows, for this frame and topmost first, the final
+Parameter Value, then Settle, the swatch snap, a held Highlight, Master and
+the clamp to the range, each only when it changed the value, then every Layer
+of the playing Scene that gave it a Contribution, with the weight it was
+blended at (opacity, Layer Fade and Groups above, times the Contribution's
+alpha and a colour's own), what it gave and the value after it, then the
+Default. A disabled Layer, one at opacity 0 or one in a Group that is off
+gave nothing and is not listed. It is recorded by Resolve itself during the
+real output tick, so it never disagrees with what goes out. It stops at the
+Parameter Value: no Channels, bytes, DMX Tester or Blackout. Read-only and
+never saved. In Studio it is a centre tab, opened by a Parameter's Trace
+button in the inspector and live while open; the CLI has `trace`.
+
 ### Scene
 
 A saved, ordered stack of Layers, topmost first, as in Difracta. One Scene is
@@ -1279,7 +1295,7 @@ Always schematic; a beam-like 3D view is a later, separate view.
 ### Universe View
 
 The Studio panel, the centre column's third tab beside the Rig View and the
-DMX Tester, that draws one Universe's 512 DMX Addresses as a grid: rows of
+DMX Tester and before the Parameter Trace, that draws one Universe's 512 DMX Addresses as a grid: rows of
 32, 16 or 8 cells, whichever the column's width allows. A patched address is
 tinted by its Fixture (neighbours alternate two tints), names its Channel
 and shows the byte going out with a bar; the Fixture's name runs over the

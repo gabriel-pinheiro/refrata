@@ -7,6 +7,7 @@ export const CENTER_TABS = [
   "rig",
   "tester",
   "universe",
+  "trace",
   "fixture-editor",
 ] as const;
 export type CenterTab = (typeof CENTER_TABS)[number];

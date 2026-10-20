@@ -270,6 +270,70 @@ describe("live protocol", () => {
     studio.close();
   });
 
+  it("streams a Parameter Trace and answers one on request", async () => {
+    const studio = new RefrataClient({ url, kind: "studio", reconnect: false });
+    await waitFor(() =>
+      studio.phase.get() === "connected" ? true : undefined,
+    );
+    const created = await studio.request<{ id: string }>("documents.new", {
+      name: "Club",
+      blank: true,
+    });
+    const view = studio.openDocument(created.id);
+    await waitFor(() => view.get());
+    for (const [name, payload] of [
+      [
+        "fixture.create",
+        {
+          id: "par",
+          typeKey: "generic/rgb-3ch",
+          modeKey: "3ch",
+          fixtureType: rgbType,
+        },
+      ],
+      ["scene.create", { id: "verse", name: "Verse" }],
+      ["layer.create", { id: "base", sceneId: "verse", targets: ["par/root"] }],
+      [
+        "layer.row.set",
+        {
+          layerId: "base",
+          targets: ["par/root"],
+          attribute: "dimmer",
+          value: 0.5,
+        },
+      ],
+    ] as const)
+      await studio.command(created.id, name, payload);
+
+    studio.trace(created.id, "par/root", ["dimmer"]);
+    const streamed = await waitFor(() => view.traceOf() ?? undefined);
+    expect(streamed.value).toEqual({ dimmer: 0.5 });
+    expect(streamed.layers.map((layer) => layer.layerId)).toEqual(["base"]);
+    await studio.command(created.id, "layer.row.set", {
+      layerId: "base",
+      targets: ["par/root"],
+      attribute: "dimmer",
+      value: 0.25,
+    });
+    await waitFor(() =>
+      view.traceOf()?.value.dimmer === 0.25 ? true : undefined,
+    );
+
+    const asked = await studio.request<{ trace: { value: unknown } | null }>(
+      "parameter.trace",
+      { documentId: created.id, element: "par/root", attributes: ["dimmer"] },
+    );
+    expect(asked.trace?.value).toEqual({ dimmer: 0.25 });
+    const missing = await studio.request<{ trace: unknown }>(
+      "parameter.trace",
+      { documentId: created.id, element: "nope/root", attributes: ["dimmer"] },
+    );
+    expect(missing.trace).toBeNull();
+    studio.trace(created.id, "par/root", []);
+    expect(view.traceOf()).toBeUndefined();
+    studio.close();
+  });
+
   it("replaces the document and refuses to drop unsaved changes silently", async () => {
     const studio = new RefrataClient({
       url,

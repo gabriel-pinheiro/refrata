@@ -12,6 +12,7 @@ import {
   EMPTY_LIVE_STATE,
   type FrameBytes,
   type LiveState,
+  type ParameterTraceValues,
   type PoseValues,
   type ResolvedValues,
 } from "@refrata/protocol";
@@ -52,6 +53,12 @@ export class DocumentView {
   #poses = new Map<string, PoseValues | null>();
   readonly #poseListeners = new Map<string, Set<() => void>>();
   #streamedLayers: readonly string[] = [];
+  /** The pinned Parameter Trace and its latest trace: undefined until one arrives, null while its Element does not exist. */
+  #traced:
+    | { readonly element: string; readonly attributes: readonly string[] }
+    | undefined;
+  #trace: ParameterTraceValues | null | undefined;
+  readonly #traceListeners = new Set<() => void>();
 
   constructor(documentId: string, options: { readonly live?: boolean } = {}) {
     this.documentId = documentId;
@@ -236,6 +243,40 @@ export class DocumentView {
   applyPose(layerId: string, pose: PoseValues | null): void {
     this.#poses.set(layerId, pose);
     for (const listener of this.#poseListeners.get(layerId) ?? []) listener();
+  }
+
+  /** The latest Parameter Trace of the pinned Element: null while it does not exist, undefined until one arrives. */
+  traceOf(): ParameterTraceValues | null | undefined {
+    return this.#trace;
+  }
+
+  /** Notifies when the Parameter Trace changes or the pin does. */
+  subscribeTrace(listener: () => void): () => void {
+    this.#traceListeners.add(listener);
+    return () => this.#traceListeners.delete(listener);
+  }
+
+  /** @internal What the client pinned, for resubscribing. */
+  traced():
+    | { readonly element: string; readonly attributes: readonly string[] }
+    | undefined {
+    return this.#traced;
+  }
+
+  /** @internal Another Element, or none, drops the old trace; other Attributes keep it until the new one lands. */
+  setTraced(element: string, attributes: readonly string[]): void {
+    const kept = attributes.length > 0 && this.#traced?.element === element;
+    this.#traced =
+      attributes.length === 0
+        ? undefined
+        : { element, attributes: [...attributes] };
+    if (!kept) this.applyTrace(undefined);
+  }
+
+  /** @internal A `trace` message. */
+  applyTrace(trace: ParameterTraceValues | null | undefined): void {
+    this.#trace = trace;
+    for (const listener of this.#traceListeners) listener();
   }
 
   /** A signal-like view of one path, for framework bindings. */

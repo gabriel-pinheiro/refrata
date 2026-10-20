@@ -2,6 +2,7 @@ import { DocumentSchema, ParameterValuesSchema } from "@refrata/core";
 import { z } from "zod";
 
 import { LiveStateSchema } from "./live.ts";
+import { ParameterTraceSchema } from "./trace.ts";
 
 /**
  * The live protocol between the runtime and every client (Studio, CLI).
@@ -30,6 +31,11 @@ import { LiveStateSchema } from "./live.ts";
  *   for, the same way. The runtime answers with a `frame` message holding
  *   all 512 bytes of each, then `frame` messages holding only the addresses
  *   whose byte changed, coalesced to the stream rate.
+ * - Trace stream: `trace` names the Element and Attributes a session wants
+ *   a Parameter Trace of (empty Attributes stop it); the runtime answers
+ *   with a `trace` message once it has traced a frame, then again whenever
+ *   the trace changes, coalesced to the stream rate, null while the Element
+ *   does not exist.
  *
  * `command` is a document-scoped acknowledged operation (registry commands,
  * undo, redo). `request` is a runtime-scoped one (documents, the library).
@@ -135,6 +141,16 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
       documentId: DocumentIdSchema,
       /** Layers whose Geometry Visual pose the session wants; the whole set, empty to stop. */
       layerIds: z.array(z.string().min(1)),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("trace"),
+      documentId: DocumentIdSchema,
+      /** The Element reference (`<fixtureId>/<key>`) to trace. */
+      element: z.string().min(1),
+      /** The Attributes to trace; the whole request, empty to stop. */
+      attributes: z.array(z.string().min(1)),
     })
     .strict(),
 ]);
@@ -284,6 +300,14 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
       documentId: DocumentIdSchema,
       layerId: z.string().min(1),
       pose: PoseSchema.nullable(),
+    })
+    .strict(),
+  /** The Parameter Trace the session asked for, or null while its Element does not exist. */
+  z
+    .object({
+      type: z.literal("trace"),
+      documentId: DocumentIdSchema,
+      trace: ParameterTraceSchema.nullable(),
     })
     .strict(),
   /** A trigger Address fired; not revisioned. */

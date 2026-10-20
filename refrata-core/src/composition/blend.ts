@@ -33,6 +33,19 @@ export function blendValue(
   }
 }
 
+/**
+ * The weight a Contribution is blended at: `a`, and for a colour also its
+ * own alpha component. What a Parameter Trace shows as Weight.
+ */
+export function effectiveAlpha(
+  kind: ParameterKind,
+  value: ParameterValue,
+  a: number,
+): number {
+  if (kind !== "color" || !Array.isArray(value)) return a;
+  return a * Math.min(1, Math.max(0, (value as Color)[3]));
+}
+
 export function blendNumber(
   out: number,
   value: number,
@@ -63,7 +76,7 @@ function blendColor(
   a: number,
   mode: BlendMode,
 ): Color {
-  const weight = a * Math.min(1, Math.max(0, value[3]));
+  const weight = effectiveAlpha("color", value, a);
   if (weight <= 0) return out;
   return [
     blendNumber(out[0], value[0], weight, mode),

@@ -29,6 +29,7 @@ import { documentsModeFor, pinnedRefusal } from "./documents-mode.ts";
 import { FrameStream } from "./frame-streams.ts";
 import { PoseStream } from "./pose-streams.ts";
 import { ResolvedStream } from "./resolved-streams.ts";
+import { TraceStream } from "./trace-streams.ts";
 
 function decodeRawData(data: RawData): string {
   if (data instanceof ArrayBuffer) return Buffer.from(data).toString("utf8");
@@ -56,6 +57,8 @@ interface ClientSession {
   readonly frames: FrameStream;
   /** The session's pose stream, idle until it names Layers. */
   readonly poses: PoseStream;
+  /** The session's trace stream, idle until it pins an Element. */
+  readonly traces: TraceStream;
 }
 
 type ReplyOutcome = Extract<ServerMessage, { type: "reply" }>["outcome"];
@@ -106,6 +109,7 @@ export class LiveServer {
   readonly #unsubscribeStandings: (() => void) | undefined;
   readonly #unsubscribeLoop: () => void;
   readonly #unsubscribeResolved: () => void;
+  readonly #unsubscribeTraces: () => void;
   readonly #attached: AttachedSession;
 
   constructor(options: LiveServerOptions) {
@@ -122,6 +126,7 @@ export class LiveServer {
           session.stream.close();
           session.frames.close();
           session.poses.close();
+          session.traces.close();
         }
       this.#broadcast({ type: "document", summary: options.store.current() });
       if (followed === "swapped") this.#resnapshot();
@@ -145,8 +150,12 @@ export class LiveServer {
         session.stream.update(resolved);
         session.frames.update(options.loop.frames());
         session.poses.update(options.loop.poses());
+        session.traces.update(options.loop.traces());
       }
     });
+    this.#unsubscribeTraces = options.loop.traceSource(() =>
+      [...this.#sessions].flatMap((session) => session.traces.target ?? []),
+    );
     this.#attached.follow(options.store.currentSession());
   }
 
@@ -167,6 +176,7 @@ export class LiveServer {
     this.#unsubscribeStandings?.();
     this.#unsubscribeLoop();
     this.#unsubscribeResolved();
+    this.#unsubscribeTraces();
     this.#attached.close();
     for (const session of this.#sessions) session.socket.close();
   }
@@ -199,6 +209,11 @@ export class LiveServer {
         if (documentId === undefined) return;
         this.#send(session, { type: "pose", documentId, ...message });
       }),
+      traces: new TraceStream((trace) => {
+        const documentId = this.#attached.id;
+        if (documentId === undefined) return;
+        this.#send(session, { type: "trace", documentId, trace });
+      }),
     };
     this.#sessions.add(session);
     socket.on("message", (raw) => {
@@ -208,6 +223,7 @@ export class LiveServer {
       session.stream.close();
       session.frames.close();
       session.poses.close();
+      session.traces.close();
       this.#sessions.delete(session);
     });
   }
@@ -248,6 +264,7 @@ export class LiveServer {
       session.stream.restart();
       session.frames.restart();
       session.poses.restart();
+      session.traces.restart();
       const subscription = session.subscriptions.get(documentId);
       if (subscription !== undefined)
         this.#subscribe(session, documentId, subscription.live);
@@ -425,6 +442,15 @@ export class LiveServer {
         if (this.#options.store.session(message.documentId) === undefined)
           break;
         session.poses.setLayers(message.layerIds, this.#options.loop.poses());
+        break;
+      case "trace":
+        if (this.#options.store.session(message.documentId) === undefined)
+          break;
+        session.traces.setTarget(
+          message.element,
+          message.attributes,
+          this.#options.loop.traces(),
+        );
         break;
     }
   }
@@ -641,6 +667,26 @@ export class LiveServer {
               bytes: [...this.#options.loop.frame(universeId)],
             },
           });
+          break;
+        }
+        case "parameter.trace": {
+          const { documentId, element, attributes } = payload as {
+            documentId: string;
+            element: string;
+            attributes: string[];
+          };
+          if (store.session(documentId) === undefined) {
+            reply({
+              ok: false,
+              error: `Document “${documentId}” is not open.`,
+            });
+            break;
+          }
+          const trace = await this.#options.loop.traceOnce({
+            element,
+            attributes,
+          });
+          reply({ ok: true, result: { trace } });
           break;
         }
         default:

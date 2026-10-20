@@ -32,6 +32,10 @@ Working from a shell
              highlight <fixture>[/<element>] [--on|--off]  lights it at its
              Highlight values (${String(settings.cli.highlightHoldMs / 1000)} s unless held). Elements are
              <fixtureId>/<key>, listed by "fixtures".
+             trace <fixture>[/<element>] <attribute...>  why those
+             Parameters have their value: each Layer that gave one, with
+             its Weight, what it gave and the result, then Settle, Swatch,
+             Highlight, Master and Range, up to the final value.
              action <fixture> <action> [--stop]  runs an Action the Mode
              declares (reset); the runtime holds its byte for the declared
              seconds. "fixtures" lists them per Fixture.

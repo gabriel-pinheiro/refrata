@@ -12,10 +12,11 @@ import type {
 import type { AttributeKey } from "../rig/attributes.ts";
 import { elementRef, type Element } from "../rig/elements.ts";
 import { defaultsOf } from "../rig/encoding.ts";
-import { snapToGamut } from "../rig/gamut.ts";
-import { blendValue } from "./blend.ts";
+import { nearestSwatch, snapToGamut } from "../rig/gamut.ts";
+import { blendValue, effectiveAlpha } from "./blend.ts";
 import { lookContributions } from "./contributions.ts";
 import type { LayerEnvelopes } from "./fades.ts";
+import type { TraceRecorder } from "./trace.ts";
 import {
   visualContributions,
   type VisualOutputs,
@@ -39,12 +40,14 @@ export type ResolvedDocument = ReadonlyMap<string, ParameterValues>;
  * kills the encoded frame (rig/frames.ts) and leaves the composition as it
  * is, so Studio still shows the look. Links are read here, so a Controller
  * on a Layer's opacity or row is seen at the output rate. Nothing below the
- * Element level is touched: bytes are Encoding's business.
+ * Element level is touched: bytes are Encoding's business. A `recorder`,
+ * when given, is told each step for the Elements it traces.
  */
 export function resolveDocument(
   document: Document,
   visuals?: VisualOutputs,
   envelopes?: LayerEnvelopes,
+  recorder?: TraceRecorder,
 ): ResolvedDocument {
   const values = new Map<string, Record<string, ParameterValue>>();
   const elements = new Map<string, Element>();
@@ -58,6 +61,7 @@ export function resolveDocument(
       highlighted.set(ref, isHighlighted(document, fixture.id, tree, element));
     }
   }
+  recorder?.begin(document, values);
 
   for (const { layer, weight } of activeStack(document, envelopes)) {
     const contributions =
@@ -68,17 +72,29 @@ export function resolveDocument(
       const own = values.get(ref);
       const element = elements.get(ref);
       if (own === undefined || element === undefined) continue;
+      const traced = recorder?.attributesOf(ref);
       for (const [attribute, contribution] of byAttribute) {
         const parameter = element.parameters[attribute];
         const current = own[attribute];
         if (parameter === undefined || current === undefined) continue;
+        const kind = parameter.definition.kind;
+        const a = contribution.alpha * weight;
         own[attribute] = blendValue(
-          parameter.definition.kind,
+          kind,
           current,
           contribution.value,
-          contribution.alpha * weight,
+          a,
           layer.blendMode,
         );
+        if (traced?.has(attribute) === true)
+          recorder?.blend(
+            ref,
+            layer,
+            attribute,
+            effectiveAlpha(kind, contribution.value, a),
+            contribution.value,
+            own[attribute],
+          );
       }
     }
   }
@@ -92,18 +108,37 @@ export function resolveDocument(
   for (const [ref, own] of values) {
     const element = elements.get(ref);
     if (element === undefined) continue;
+    const traced = recorder?.attributesOf(ref);
     for (const [key, parameter] of Object.entries(element.parameters)) {
       const attribute = key as AttributeKey;
+      const note =
+        traced?.has(attribute) === true
+          ? recorder?.stage.bind(recorder, ref, attribute)
+          : undefined;
       let value = clamp(parameter.definition, own[attribute]);
-      if (attribute === "dimmer" && typeof value === "number")
+      note?.("range", own[attribute], value);
+      if (attribute === "dimmer" && typeof value === "number") {
+        note?.("master", value, value * scale, scale);
         value = value * scale;
-      if (highlighted.get(ref) === true && parameter.highlight !== undefined)
+      }
+      if (highlighted.get(ref) === true && parameter.highlight !== undefined) {
+        note?.("highlight", value, parameter.highlight, parameter.highlight);
         value = parameter.highlight;
-      if (parameter.swatches !== undefined && Array.isArray(value))
-        value = snapToGamut(value as Color, parameter.swatches);
+      }
+      if (parameter.swatches !== undefined && Array.isArray(value)) {
+        const before = value as Color;
+        value = snapToGamut(before, parameter.swatches);
+        const swatch =
+          note === undefined
+            ? undefined
+            : nearestSwatch(before, parameter.swatches);
+        if (swatch !== undefined)
+          note?.("swatch", before, value, [...swatch.color, 1], swatch.label);
+      }
       own[attribute] = value;
     }
   }
+  recorder?.end(values);
   return values;
 }
 

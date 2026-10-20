@@ -8,3 +8,4 @@ export * from "./preset-values.ts";
 export * from "./preset-entries.ts";
 export * from "./region-values.ts";
 export * from "./region-reach.ts";
+export * from "./trace.ts";

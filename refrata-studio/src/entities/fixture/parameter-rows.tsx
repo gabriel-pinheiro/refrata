@@ -5,7 +5,7 @@ import {
   type Element,
   type ParameterValues,
 } from "@refrata/core";
-import { Sun } from "lucide-react";
+import { Route, Sun } from "lucide-react";
 import { useRef } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { FieldRow } from "@/inspector/fields/field-row";
 import { InspectorSection } from "@/inspector/fields/inspector-section";
 import { useClient } from "@/lib/client";
 import { useResolved } from "@/lib/use-resolved";
+import { useTracePin } from "@/trace/trace-pin";
 
 import { ActionButtons } from "./action-buttons";
 
@@ -26,7 +27,8 @@ import { ActionButtons } from "./action-buttons";
  * An Element's Parameters with their resolved values from the Resolved
  * Stream, read-only until Layers exist, plus the Highlight button (held
  * down, the Element takes its Highlight values on the real fixture) and,
- * on a root, one button per Action its Mode declares.
+ * on a root, one button per Action its Mode declares. Each row's Trace
+ * button pins the Parameter in the Parameter Trace tab and opens it.
  */
 export function ParameterRows({
   view,
@@ -38,7 +40,9 @@ export function ParameterRows({
   readonly element: Element;
 }) {
   const resolved = useResolved(view, elementId);
+  const { trace } = useTracePin();
   const parameters = Object.entries(element.parameters);
+  const keys = parameters.map(([key]) => key);
   return (
     <InspectorSection
       storageKey="parameters"
@@ -59,6 +63,16 @@ export function ParameterRows({
           {parameters.map(([key, parameter]) => (
             <FieldRow key={key} label={parameter.definition.label}>
               <Readout parameter={parameter} value={resolved?.[key]} />
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="ml-auto"
+                aria-label={`Trace ${parameter.definition.label}`}
+                title="Trace: every Layer that shapes this value"
+                onClick={() => trace(elementId, key, keys)}
+              >
+                <Route />
+              </Button>
             </FieldRow>
           ))}
           <p className="text-[0.6875rem]/relaxed text-muted-foreground">

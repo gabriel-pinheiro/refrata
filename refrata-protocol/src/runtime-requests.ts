@@ -62,6 +62,20 @@ export const RuntimeRequestSchemas = {
   "dmx.frame": z
     .object({ documentId: z.string().min(1), universeId: z.string().min(1) })
     .strict(),
+  /**
+   * The Parameter Trace of some Parameters of one Element, from the next
+   * output frame: every Layer that gave them a value and what it did, up
+   * to the final Parameter Value. Replies `{ trace }`, null when the
+   * Element does not exist.
+   */
+  "parameter.trace": z
+    .object({
+      documentId: z.string().min(1),
+      /** `<fixtureId>/<key>`. */
+      element: z.string().min(1),
+      attributes: z.array(z.string().min(1)).min(1),
+    })
+    .strict(),
 } as const;
 
 export type RuntimeRequestName = keyof typeof RuntimeRequestSchemas;

@@ -64,8 +64,20 @@ describe("OutputLoop with Settle", () => {
     expect(after(25)).toEqual([1, 255, 10]);
 
     row("color", [0, 0, 1, 1]);
+    const traced = loop.traceOnce({
+      element: "beam/root",
+      attributes: ["dimmer", "color"],
+    });
     // Red to Blue is ten slots: 0.08 + 10 x 0.052 s of dark.
     expect(after(25)).toEqual([0, 0, 110]);
+    // The trace of that frame has the dark as its Settle row.
+    const trace = await traced;
+    expect(trace?.stages[0]).toEqual({
+      stage: "settle",
+      cells: { dimmer: { result: 0 } },
+    });
+    expect(trace?.value.dimmer).toBe(loop.resolved().get("beam/root")?.dimmer);
+    expect(trace?.layers.map((layer) => layer.layerId)).toEqual(["look"]);
     expect(after(550)).toEqual([0, 0, 110]);
     expect(after(50)).toEqual([1, 255, 110]);
 
