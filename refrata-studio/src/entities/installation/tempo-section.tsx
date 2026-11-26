@@ -46,10 +46,10 @@ export function TempoSection({ view }: { readonly view: DocumentView }) {
         <Button
           variant="outline"
           onClick={() =>
-            void command("address.trigger", { address: "tempo/sync" })
+            void command("address.trigger", { address: "tempo/resync" })
           }
         >
-          Sync
+          Resync
         </Button>
       </div>
       <NumberField

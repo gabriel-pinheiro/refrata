@@ -128,7 +128,7 @@ it("keeps a point between adjacent frame windows when a tick is slightly late", 
   stage.close();
 });
 
-it("uses the new grid after Tap, BPM, Sync, Division and Off-beat changes", async () => {
+it("uses the new grid after Tap, BPM, Resync, Division and Off-beat changes", async () => {
   const stage = await setup("1/4");
   stage.enabled(true);
   stage.tick(500);
@@ -144,7 +144,7 @@ it("uses the new grid after Tap, BPM, Sync, Division and Off-beat changes", asyn
   stage.run("repeat.update", { id: "r", division: "1/8", offbeat: true });
   stage.tick(1_675);
   stage.clock(1_700);
-  stage.run("address.trigger", { address: "tempo/sync" });
+  stage.run("address.trigger", { address: "tempo/resync" });
   stage.tick(1_700);
   stage.tick(1_800);
   expect(stage.fires).toEqual([500, 1_175, 1_575, 1_675, 1_800]);

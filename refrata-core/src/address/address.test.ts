@@ -103,7 +103,7 @@ describe("addresses", () => {
       "installation/master",
       "tempo/bpm",
       "tempo/tap",
-      "tempo/sync",
+      "tempo/resync",
       "macro/hit/run",
       "controller/energy/value",
       "controller/tint/value",

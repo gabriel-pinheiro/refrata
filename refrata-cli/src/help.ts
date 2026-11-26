@@ -212,7 +212,7 @@ Working from a shell
 
   Tempo      tempo  reads BPM, Delay Compensation and beat count.
              tempo <bpm>  sets the rate (20–300), saved on the next save.
-             tempo tap  marks a beat; tempo sync marks beat 1.
+             tempo tap  marks a beat; tempo resync marks beat 1.
              tempo compensation <ms>  sets Delay Compensation (−1000..1000).
              Positive fires tempo events early, negative fires them late.
 
@@ -258,7 +258,7 @@ Working from a shell
   Addresses  controller/<id|name>/value       macro/<id|name>/run
              installation/blackout            installation/master
              repeat/<id>/enabled
-             tempo/bpm                        tempo/tap   tempo/sync
+             tempo/bpm                        tempo/tap   tempo/resync
              scene/<id|name>/play             element/<fixture>/<key>/highlight
              fixture/<id|name>/action/<key>
              layer/<id|name>/opacity          layer/<id|name>/enabled

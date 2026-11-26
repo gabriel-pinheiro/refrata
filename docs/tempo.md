@@ -9,11 +9,11 @@ changes and Blackout.
 
 - **Tap** makes the arrival time a musical beat, with the count of the
   nearest beat on the previous grid.
-- **Sync** makes the arrival time beat 1 of the four-beat bar at the current
+- **Resync** makes the arrival time beat 1 of the four-beat bar at the current
   BPM.
 - Tap calculates BPM from the mean interval across up to the last four taps,
   starting with the second tap. Each interval starts at the previous Tap,
-  even if Sync occurs between taps. A gap over two seconds or an interval
+  even if Resync occurs between taps. A gap over two seconds or an interval
   more than 25% from the series average starts a fresh series and keeps
   the BPM.
 - A direct BPM write keeps the most recent beat's time and count as the new
@@ -29,7 +29,7 @@ grid. Both bypass Delay Compensation. The Runtime calculates compensated
 fire times for subdivisions and multiples of a beat.
 
 OSCQuery exposes read/write `/tempo/bpm`, impulses `/tempo/tap` and
-`/tempo/sync`, and read-only `/tempo/beat` and `/tempo/count`. Count is 1
+`/tempo/resync`, and read-only `/tempo/beat` and `/tempo/count`. Count is 1
 through 4. Beat pulses true for 15% of the beat period. The Runtime
 schedules each beat from its steady grid with a dedicated timer, independent
 of the DMX frame rate. Subscribe with LISTEN on each leaf to receive its
@@ -37,18 +37,18 @@ updates.
 
 Studio anchors a CSS bar animation on receipt of the Runtime's BPM, time
 until the next beat, and next count. The Runtime sends a fresh sample on
-Tap, Sync, BPM change and once per bar. The status dot flashes brighter on
+Tap, Resync, BPM change and once per bar. The status dot flashes brighter on
 beat 1. Click the readout or dot to tap, or open the Installation inspector
-to set BPM, Tap, Sync or adjust Delay Compensation.
+to set BPM, Tap, Resync or adjust Delay Compensation.
 
 From a shell, use `refrata tempo` to read BPM, Delay Compensation and the
 current beat count. Use `refrata tempo <bpm>`, `refrata tempo tap`,
-`refrata tempo sync` or `refrata tempo compensation <ms>` to change them.
+`refrata tempo resync` or `refrata tempo compensation <ms>` to change them.
 
 ## Repeats
 
-A Repeat runs one Macro on a Division of the Tempo grid. The grid starts
-at beat index zero on open or Sync, placing 1 bar and 2 bars on downbeats.
+A Repeat runs one Macro on a Division of the Tempo grid. The grid origin is
+beat 1 at open or the latest Resync, placing 1 bar and 2 bars on downbeats.
 Off-beat moves the grid by half a Division. A Repeat starts off when the
 Installation opens. Turning it on always waits for the next compensated
 point strictly after enable. Use the switch in Studio,
@@ -56,7 +56,7 @@ point strictly after enable. Use the switch in Studio,
 The navigator icon flashes on the musical grid.
 
 Each grid point fires at most once per Repeat. After a stall, the Runtime
-skips missed points. Tap, Sync, BPM, Division and Off-beat changes use the
+skips missed points. Tap, Resync, BPM, Division and Off-beat changes use the
 next point of the updated grid without an extra hit. The Runtime runs the
 Macro before the Visuals step on the output frame nearest the compensated
 time. At 40 Hz a frame spans 25 ms, so the selected frame is within about
@@ -71,8 +71,8 @@ move between Macros. The switch states belong to the running show.
 
 - **Phase is never saved:** a saved phase would be a time on a clock that
   stopped; the next song needs a Tap anyway, and opening on beat 1 is honest.
-- **Tap keeps the bar count, Sync resets it:** re-tapping mid-song must not
-  move beat 1; Sync is the deliberate "this is the one".
+- **Tap keeps the bar count, Resync resets it:** re-tapping mid-song must not
+  move beat 1; Resync is the deliberate "this is the one".
 - **Compensation only for clock events:** a predictable event can fire early;
   a pad press cannot be known before it arrives, which is what Output Delay
   is for.

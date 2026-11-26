@@ -93,7 +93,7 @@ The design the rest is built against is in `GLOSSARY.md` and `docs/`.
   mover walked through the model, and the road to positions.
 - [docs/geometry-visuals.md](docs/geometry-visuals.md), Visuals that read
   where their Targets are: the Frame, a Target's point, pose and figure.
-- [docs/tempo.md](docs/tempo.md), the Installation beat clock, Tap, Sync,
+- [docs/tempo.md](docs/tempo.md), the Installation beat clock, Tap, Resync,
   Delay Compensation and beat feedback.
 - [docs/transitions.md](docs/transitions.md), how time enters a show: the
   Layer Fade, and the Selector Group idea.
@@ -316,10 +316,10 @@ Chataigne finds it and reconnects to it whatever Installation is open.
 
 The OSC tree has one leaf per Controller at `/controller/<id>`, one per
 Macro at `/macro/<id>`, one boolean switch per Repeat at `/repeat/<id>`, and a
-fixed `/tempo` branch for BPM, Tap, Sync, Beat and Count. A fader reaches a value through a Controller linked to it
-(a Layer's opacity, a Look Layer row, a Visual Parameter, Master); a button
-reaches anything else through a Macro (Scene play, a Cue, Blackout, a
-Layer's `enabled`). A held pad can run one Macro on press and another on
+fixed `/tempo` branch for BPM, Tap, Resync, Beat and Count. A fader reaches a
+value through a Controller linked to it (a Layer's opacity, a Look Layer
+row, a Visual Parameter, Master); a button reaches anything else through a
+Macro (Scene play, a Cue, Blackout, a Layer's `enabled`). A held pad can run one Macro on press and another on
 release, or drive a Repeat switch directly. "Make a Macro" on a Scene's or a Cue button's menu, or `refrata
 macros add "Play Chorus" --trigger scene/Chorus/play`, makes the Macro a pad
 needs. A Macro's Run Mode picks which actions a run performs (all, one at
@@ -330,6 +330,10 @@ each. Paths carry ids, so a rename never breaks a mapping; the name, with
 its Group, is the leaf's description. Controller values stream back to the
 clients that asked to LISTEN, as do Repeat switches, Tempo BPM and musical beat feedback. See
 [Tempo](docs/tempo.md).
+
+OSCQuery leaf names under a container must avoid `sync`, `listen` and
+`enabled` in any case. Chataigne’s importer mistakes them for its own
+per-container controls.
 
 ## Working from a shell
 
