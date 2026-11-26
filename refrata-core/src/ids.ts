@@ -9,6 +9,7 @@ export type InstallationId = Id<"installation">;
 export type ControllerId = Id<"controller">;
 export type LinkId = Id<"link">;
 export type MacroId = Id<"macro">;
+export type RepeatId = Id<"repeat">;
 export type UniverseId = Id<"universe">;
 export type OutputId = Id<"output">;
 export type FixtureId = Id<"fixture">;

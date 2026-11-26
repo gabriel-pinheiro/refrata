@@ -30,6 +30,7 @@ const NOUNS: Record<TableName, string> = {
   presets: "Preset",
   links: "Link",
   macros: "Macro",
+  repeats: "Repeat",
 };
 
 /** Address heads whose next segment names an entity. */
@@ -37,6 +38,7 @@ const ADDRESS_TABLES: Readonly<Record<string, TableName>> = {
   controller: "controllers",
   preset: "presets",
   macro: "macros",
+  repeat: "repeats",
   element: "fixtures",
   scene: "scenes",
   layer: "layers",
@@ -61,6 +63,7 @@ const PREFIX_TABLES: Readonly<Record<string, TableName>> = {
   controller: "controllers",
   preset: "presets",
   macro: "macros",
+  repeat: "repeats",
   fixture: "fixtures",
   universe: "universes",
   scene: "scenes",
@@ -84,6 +87,10 @@ function whereabouts(
   entity: Named,
 ): string | undefined {
   const record = entity as unknown as Record<string, unknown>;
+  if (table === "repeats" && typeof record.macroId === "string") {
+    const macro = document.macros[record.macroId];
+    return macro === undefined ? undefined : `in Macro ${macro.name}`;
+  }
   if (typeof record.parentId === "string") {
     const parent = (document[table] as Record<string, Named>)[record.parentId];
     return parent === undefined ? undefined : `in Group ${parent.name ?? ""}`;
@@ -183,6 +190,10 @@ export function resolveAddressNames(
   document: Document,
   address: string,
 ): string {
+  // A Repeat's default name contains a division such as "1/8".
+  const repeat = /^repeat\/(.+)\/enabled$/.exec(address);
+  if (repeat?.[1] !== undefined)
+    return `repeat/${resolveId(document, "repeats", repeat[1])}/enabled`;
   const segments = address.split("/");
   const [head, entity] = segments;
   const table = head === undefined ? undefined : ADDRESS_TABLES[head];
@@ -219,6 +230,22 @@ export function resolvePathNames(document: Document, path: string): string {
   const [table, entity] = segments;
   if (table === undefined || entity === undefined || !isTable(table))
     return path;
+  if (
+    table === "repeats" &&
+    segments.length > 2 &&
+    !(entity in document.repeats)
+  ) {
+    const whole = findId(document, table, segments.slice(1).join("/"));
+    if (whole !== undefined) return `repeats/${whole}`;
+    const field = segments.at(-1);
+    if (
+      field !== undefined &&
+      Object.hasOwn(TABLE_SCHEMAS.repeats.shape, field)
+    ) {
+      const owner = findId(document, table, segments.slice(1, -1).join("/"));
+      if (owner !== undefined) return `repeats/${owner}/${field}`;
+    }
+  }
   const id = findId(document, table, entity);
   return id === undefined ? path : [table, id, ...segments.slice(2)].join("/");
 }
@@ -267,6 +294,15 @@ export function resolvePayloadNames(
   for (const [key, value] of Object.entries(record)) {
     // A new Preset's `elements` are refs; its `after` is a sibling Preset.
     const listed = command === "preset.create" && key === "elements";
+    if (
+      prefix === "repeat" &&
+      command !== "repeat.create" &&
+      key === "id" &&
+      typeof value === "string"
+    ) {
+      resolved[key] = resolveId(document, "repeats", value);
+      continue;
+    }
     resolved[key] =
       listed || (refs && REF_KEYS.has(key))
         ? resolveRefs(document, value)

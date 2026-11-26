@@ -79,6 +79,8 @@ export interface ResolvedAddress {
   readonly options?: readonly ChoiceOption[];
   /** A value written only through performance, without authoring or Links. */
   readonly performanceOnly?: boolean;
+  /** When a missing property represents its default value. */
+  readonly sparse?: boolean;
 }
 
 /** What resolving needs from a Document: the tables that own Addresses. */
@@ -88,6 +90,7 @@ export type AddressSource = Pick<
   | "controllers"
   | "presets"
   | "macros"
+  | "repeats"
   | "fixtures"
   | "fixtureTypes"
   | "fixtureSets"
@@ -109,6 +112,7 @@ export function addressSource(partial: Partial<AddressSource>): AddressSource {
     controllers: {},
     presets: {},
     macros: {},
+    repeats: {},
     fixtures: {},
     fixtureTypes: {},
     fixtureSets: {},
@@ -221,6 +225,26 @@ const patterns: readonly AddressPattern[] = [
     list: () => [[]],
   },
   ...tempoPatterns,
+  {
+    pattern: ["repeat", "*", "enabled"],
+    resolve: (document, [id = ""]) => {
+      const repeat = document.repeats[id];
+      if (repeat === undefined) return undefined;
+      return {
+        label: "Enabled",
+        owner: [document.macros[repeat.macroId]?.name, repeat.name]
+          .filter(Boolean)
+          .join(" · "),
+        path: ["operational", "repeats", id],
+        type: "boolean",
+        default: false,
+        performanceOnly: true,
+        sparse: true,
+      };
+    },
+    list: (document) =>
+      orderedEntries(document.repeats).map((repeat) => [repeat.id]),
+  },
   {
     // Held highlight of one Element: performance state, never saved.
     pattern: ["element", "*", "*", "highlight"],

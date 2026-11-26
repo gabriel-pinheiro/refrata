@@ -1,5 +1,10 @@
 import { ChevronDown, ChevronRight, Plus, type LucideIcon } from "lucide-react";
-import type { MouseEvent, ReactNode } from "react";
+import {
+  isValidElement,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import {
   DropdownMenu,
@@ -47,7 +52,7 @@ export function NavigatorRow({
 }: {
   /** The entity's id, so arrow keys and Remove reach the row (`focus-row.ts`). */
   readonly id?: string;
-  readonly icon: LucideIcon;
+  readonly icon: LucideIcon | ReactElement;
   readonly label: string;
   readonly selected: boolean;
   /** Indentation level; 0 for the Installation root. */
@@ -124,7 +129,7 @@ export function NavigatorRow({
         onClick={onSelect}
         onDoubleClick={onOpen}
       >
-        <Icon className="size-3.5 shrink-0" />
+        {isValidElement(Icon) ? Icon : <Icon className="size-3.5 shrink-0" />}
         <span className="min-w-0 flex-1 truncate">{label}</span>
         {children}
       </button>

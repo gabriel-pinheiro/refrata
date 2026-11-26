@@ -46,6 +46,7 @@ const DocumentFileSchema = z
     presets: DocumentSchema.shape.presets.default({}),
     links: DocumentSchema.shape.links.default({}),
     macros: DocumentSchema.shape.macros.default({}),
+    repeats: DocumentSchema.shape.repeats.default({}),
   })
   .strict();
 
@@ -75,6 +76,7 @@ export function serializeDocument(document: Document): string {
     presets: document.presets,
     links: document.links,
     macros: document.macros,
+    repeats: document.repeats,
   };
   return `${JSON.stringify(sortKeys(file), null, 2)}\n`;
 }
@@ -115,6 +117,7 @@ export function parseDocumentFile(text: string): ParsedDocumentFile {
       presets: parsed.data.presets as Document["presets"],
       links: parsed.data.links as Document["links"],
       macros: parsed.data.macros as Document["macros"],
+      repeats: parsed.data.repeats as Document["repeats"],
       operational: defaultOperational,
     }),
   };

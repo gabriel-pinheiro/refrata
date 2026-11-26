@@ -59,6 +59,7 @@ export const TempoLiveSchema = z
   .object({
     bpm: z.number().min(settings.tempo.minBpm).max(settings.tempo.maxBpm),
     nextBeatInMs: z.number().nonnegative(),
+    nextBeatIndex: z.number().int(),
     nextCount: z.number().int().min(1).max(settings.tempo.beatsPerBar),
   })
   .strict();

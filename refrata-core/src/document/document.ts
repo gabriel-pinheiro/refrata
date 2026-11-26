@@ -10,6 +10,7 @@ import {
 import { ColorSchema } from "../parameters.ts";
 import { settings } from "../settings.ts";
 import { DEFAULT_ORDER_KEY } from "./order.ts";
+import { RepeatSchema, type Repeat } from "./repeats.ts";
 import { DEFAULT_TEMPO, TempoSchema } from "./tempo.ts";
 import {
   FixtureSchema,
@@ -235,6 +236,7 @@ export const OperationalSchema = z
      * the list never breaks it.
      */
     sequence: z.record(z.string(), z.number().int().nonnegative()),
+    repeats: z.record(z.string(), z.literal(true)),
   })
   .strict();
 export type Operational = z.infer<typeof OperationalSchema>;
@@ -257,6 +259,7 @@ export const DocumentSchema = z
     presets: z.record(z.string(), PresetSchema),
     links: z.record(z.string(), LinkSchema),
     macros: z.record(z.string(), MacroSchema),
+    repeats: z.record(z.string(), RepeatSchema),
     operational: OperationalSchema,
   })
   .strict();
@@ -274,6 +277,7 @@ export interface Document {
   readonly presets: Table<Preset>;
   readonly links: Table<Link>;
   readonly macros: Table<Macro>;
+  readonly repeats: Table<Repeat>;
   readonly operational: Operational;
 }
 
@@ -290,6 +294,7 @@ export const TABLE_SCHEMAS = {
   presets: PresetSchema,
   links: LinkSchema,
   macros: MacroSchema,
+  repeats: RepeatSchema,
 } as const;
 export type TableName = keyof typeof TABLE_SCHEMAS;
 
@@ -303,6 +308,7 @@ export const ORDERED_TABLES = [
   "controllers",
   "presets",
   "macros",
+  "repeats",
 ] as const satisfies readonly TableName[];
 export type OrderedTableName = (typeof ORDERED_TABLES)[number];
 
@@ -319,6 +325,7 @@ export const PARENT_FIELDS: Partial<
   controllers: ["parentId"],
   presets: ["parentId"],
   macros: ["parentId"],
+  repeats: ["macroId"],
 };
 
 /** The entities of `table` that share `entity`'s parent, `entity` included. */
@@ -346,6 +353,7 @@ export const defaultOperational: Operational = {
   actions: {},
   tester: null,
   sequence: {},
+  repeats: {},
 };
 
 /** The name of the Universe every new Installation starts with. */
@@ -380,6 +388,7 @@ export function emptyDocument(name: string): Document {
     presets: {},
     links: {},
     macros: {},
+    repeats: {},
     operational: defaultOperational,
   };
 }

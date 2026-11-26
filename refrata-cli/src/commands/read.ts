@@ -28,6 +28,7 @@ const ADDRESS_HEADS = new Set([
   "controller",
   "preset",
   "macro",
+  "repeat",
   "fixture",
   "element",
 ]);

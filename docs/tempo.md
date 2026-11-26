@@ -45,6 +45,28 @@ From a shell, use `refrata tempo` to read BPM, Delay Compensation and the
 current beat count. Use `refrata tempo <bpm>`, `refrata tempo tap`,
 `refrata tempo sync` or `refrata tempo compensation <ms>` to change them.
 
+## Repeats
+
+A Repeat runs one Macro on a Division of the Tempo grid. The grid starts
+at beat index zero on open or Sync, placing 1 bar and 2 bars on downbeats.
+Off-beat moves the grid by half a Division. A Repeat starts off when the
+Installation opens. Turning it on always waits for the next compensated
+point strictly after enable. Use the switch in Studio,
+`refrata repeat <name> [on|off|toggle]`, or the OSC leaf `/repeat/<id>`.
+The navigator icon flashes on the musical grid.
+
+Each grid point fires at most once per Repeat. After a stall, the Runtime
+skips missed points. Tap, Sync, BPM, Division and Off-beat changes use the
+next point of the updated grid without an extra hit. The Runtime runs the
+Macro before the Visuals step on the output frame nearest the compensated
+time. At 40 Hz a frame spans 25 ms, so the selected frame is within about
+12.5 ms under steady output.
+
+Repeats have their own table because each is an independently addressed
+switch with its own timing and order. Studio shows them under the Macro
+they run. Their definitions are saved with the Installation and they can
+move between Macros. The switch states belong to the running show.
+
 ## Why
 
 - **Phase is never saved:** a saved phase would be a time on a clock that

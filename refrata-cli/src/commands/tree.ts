@@ -1,4 +1,10 @@
-import { flattenTree, qualifiedName } from "@refrata/core";
+import {
+  flattenTree,
+  macroRepeats,
+  qualifiedName,
+  type Document,
+  type Macro,
+} from "@refrata/core";
 import type { CommandResult } from "@refrata/protocol";
 import type { Command } from "commander";
 
@@ -9,9 +15,40 @@ import { formatCommandResult } from "../result.ts";
 import {
   describeController,
   describeMacro,
+  type TreeNode,
   formatTreeNodes,
   treeNodes,
 } from "../tree-nodes.ts";
+
+import { describeRepeat, repeatStatus } from "./repeat.ts";
+
+function withRepeats(document: Document, nodes: readonly TreeNode<Macro>[]) {
+  return nodes.map((node): MacroListing => ({
+    ...node,
+    children: withRepeats(document, node.children),
+    ...(node.kind === "macro" && {
+      repeats: macroRepeats(document.repeats, node.id).map((repeat) =>
+        repeatStatus(document, repeat),
+      ),
+    }),
+  }));
+}
+
+type MacroListing = TreeNode<Macro> & {
+  readonly children: readonly MacroListing[];
+  readonly repeats?: readonly ReturnType<typeof repeatStatus>[];
+};
+
+function macroLines(nodes: readonly MacroListing[], depth = 0): string[] {
+  const indent = "  ".repeat(depth);
+  return nodes.flatMap((node) => [
+    indent + describeMacro(node),
+    ...(node.repeats ?? []).map(
+      (repeat) => indent + "  " + describeRepeat(repeat),
+    ),
+    ...macroLines(node.children, depth + 1),
+  ]);
+}
 
 export function registerTree(program: Command, cli: Cli): void {
   program
@@ -30,7 +67,7 @@ export function registerTree(program: Command, cli: Cli): void {
   program
     .command("osc")
     .description(
-      "List the OSC tree a hub such as Chataigne binds to: one leaf per Controller (float 0–1 or RGBA colour) and per Macro (impulse), each described by its name with its Group. The fixed /tempo branch carries BPM, Tap, Sync, Beat and Count.",
+      "List the OSC tree a hub such as Chataigne binds to: one leaf per Controller (float 0–1 or RGBA colour) per Macro (impulse), and per Repeat (boolean), with their qualified names. The fixed /tempo branch carries BPM, Tap, Sync, Beat and Count.",
     )
     .action(() =>
       cli.withDocument(async (client, summary) => {
@@ -61,6 +98,16 @@ export function registerTree(program: Command, cli: Cli): void {
                     type: "I",
                     description: qualifiedName(document.macros, macro),
                   },
+                  ...macroRepeats(document.repeats, macro.id).map((repeat) => {
+                    const value =
+                      document.operational.repeats[repeat.id] === true;
+                    return {
+                      path: `/repeat/${repeat.id}`,
+                      type: value ? "T" : "F",
+                      description: `${qualifiedName(document.macros, macro)} · ${repeat.name}`,
+                      value,
+                    };
+                  }),
                 ],
           ),
           {
@@ -95,16 +142,14 @@ export function registerTree(program: Command, cli: Cli): void {
   macros
     .command("list", { isDefault: true })
     .description(
-      "List the Macros in their Groups, with their action counts and, when not All, their Run Mode.",
+      "List the Macros in their Groups, with their action counts, Run Mode and Repeats.",
     )
 
     .action(() =>
       cli.withDocument(async (client, summary) => {
         const { document } = await cli.replica(client, summary.id);
-        const nodes = treeNodes(document.macros);
-        cli.print(nodes, () =>
-          formatTreeNodes(nodes, describeMacro).join("\n"),
-        );
+        const nodes = withRepeats(document, treeNodes(document.macros));
+        cli.print(nodes, () => macroLines(nodes).join("\n"));
       }),
     );
 

@@ -34,7 +34,9 @@ it("publishes live Tempo at send time after writes, Tap, Sync and each bar", asy
   expect(
     socket.sent.find((message) => message.type === "snapshot"),
   ).toMatchObject({
-    live: { tempo: { bpm: 128, nextBeatInMs: 468.75, nextCount: 2 } },
+    live: {
+      tempo: { bpm: 128, nextBeatInMs: 468.75, nextCount: 2, nextBeatIndex: 1 },
+    },
   });
   const samples = () =>
     socket.sent.flatMap((message) =>
@@ -53,7 +55,9 @@ it("publishes live Tempo at send time after writes, Tap, Sync and each bar", asy
     "studio",
   );
   vi.advanceTimersByTime(10);
-  expect(samples()).toEqual([{ bpm: 120, nextBeatInMs: 500, nextCount: 2 }]);
+  expect(samples()).toEqual([
+    { bpm: 120, nextBeatInMs: 500, nextCount: 2, nextBeatIndex: 1 },
+  ]);
   vi.advanceTimersByTime(1_989);
   expect(samples()).toHaveLength(1);
   expect(tempo.feedback()).toEqual({ beat: false, count: 4 });
@@ -64,6 +68,7 @@ it("publishes live Tempo at send time after writes, Tap, Sync and each bar", asy
     bpm: 120,
     nextBeatInMs: 499,
     nextCount: 2,
+    nextBeatIndex: 5,
   });
 
   vi.advanceTimersByTime(749);
@@ -73,6 +78,7 @@ it("publishes live Tempo at send time after writes, Tap, Sync and each bar", asy
     bpm: 120,
     nextBeatInMs: 500,
     nextCount: 4,
+    nextBeatIndex: 7,
   });
   vi.advanceTimersByTime(599);
   const revision = session.revision;
@@ -85,6 +91,7 @@ it("publishes live Tempo at send time after writes, Tap, Sync and each bar", asy
     bpm: 120,
     nextBeatInMs: 500,
     nextCount: 2,
+    nextBeatIndex: 1,
   });
   expect(samples()).toHaveLength(4);
   expect(session.dirty).toBe(true);
@@ -119,7 +126,12 @@ it("saves performance BPM, marks dirty without undo, and resets phase on open", 
     expect(tempo.live()).toBeNull();
     await store.open(file);
     expect(tempo.feedback()).toEqual({ count: 1, beat: true });
-    expect(tempo.live()).toEqual({ bpm: 120, nextBeatInMs: 500, nextCount: 2 });
+    expect(tempo.live()).toEqual({
+      bpm: 120,
+      nextBeatInMs: 500,
+      nextCount: 2,
+      nextBeatIndex: 1,
+    });
     expect(store.currentSession()?.document.installation.tempo).toEqual({
       bpm: 120,
       compensationMs: 125,

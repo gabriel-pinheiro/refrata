@@ -33,7 +33,7 @@ import {
 } from "./osc-tree.ts";
 
 import type { InstallationTempo } from "../tempo/installation-tempo.ts";
-import { colorFrom, controllerNumber } from "./osc-values.ts";
+import { colorFrom, controllerNumber, numberFrom } from "./osc-values.ts";
 import { applyTempoMessage, tempoLeaves } from "./tempo-osc.ts";
 
 export interface OscServerOptions {
@@ -204,6 +204,21 @@ export class OscServer {
         this.#reject("skipped", `${message.address}: ${warning}`);
       return;
     }
+    if (target.kind === "repeat") {
+      const value = numberFrom(message.args);
+      if (value === undefined) {
+        this.#reject("bad-arguments", message.address);
+        return;
+      }
+      const result = session.execute(
+        "address.set",
+        { address: `repeat/${target.id}/enabled`, value: value >= 0.5 },
+        "osc",
+      );
+      if (!result.ok)
+        this.#reject("refused", `${message.address}: ${result.error}`);
+      return;
+    }
     const controller = session.document.controllers[target.id];
     if (controller === undefined || controller.kind === "group") {
       this.#reject("unknown-address", message.address);
@@ -245,6 +260,8 @@ export class OscServer {
           (patch) =>
             patch.path[0] === "controllers" ||
             patch.path[0] === "macros" ||
+            patch.path[0] === "repeats" ||
+            (patch.path[0] === "operational" && patch.path[1] === "repeats") ||
             (patch.path[0] === "installation" &&
               (patch.path.length === 1 || patch.path[1] === "tempo")),
         )
@@ -285,7 +302,7 @@ export class OscServer {
       }
       if (
         before.node.DESCRIPTION !== leaf.node.DESCRIPTION ||
-        before.node.TYPE !== leaf.node.TYPE
+        (leaf.target.kind !== "repeat" && before.node.TYPE !== leaf.node.TYPE)
       )
         this.#notify({ COMMAND: "PATH_CHANGED", DATA: path });
       if (JSON.stringify(before.node.VALUE) === JSON.stringify(leaf.node.VALUE))
@@ -296,6 +313,10 @@ export class OscServer {
           this.#attachedSession?.document.controllers[target.id];
         if (controller !== undefined)
           this.#push(oscPathOf(target), controllerArguments(controller));
+      } else if (target.kind === "repeat") {
+        this.#push(path, [
+          { type: leaf.node.VALUE?.[0] === true ? "true" : "false" },
+        ]);
       } else if (target.kind === "tempo" && target.id === "bpm") {
         const bpm = this.#attachedSession?.document.installation.tempo.bpm;
         if (bpm !== undefined)

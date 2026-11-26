@@ -19,10 +19,13 @@ import type { DocumentStore } from "../documents/document-store.ts";
 import { FrameDelay } from "../output/frame-delay.ts";
 import type { OutputManager } from "../output/output-manager.ts";
 
+import type { RepeatScheduler } from "./repeat-scheduler.ts";
+
 export interface OutputLoopOptions {
   readonly store: DocumentStore;
   readonly outputs: OutputManager;
   readonly rateHz?: number;
+  readonly repeats?: RepeatScheduler;
   /** Milliseconds from a steady clock; tests pass their own to step Visuals by hand. */
   readonly now?: () => number;
 }
@@ -147,6 +150,7 @@ export class OutputLoop {
     const session = this.#options.store.currentSession();
     if (session === this.#followed) return;
     this.#followed = session;
+    this.#options.repeats?.follow(session);
     this.#unsubscribeDeltas?.();
     this.#unsubscribeDeltas = session?.onDelta((delta) => {
       if (delta.patches.some((patch) => patch.path[0] === "outputs"))
@@ -181,11 +185,12 @@ export class OutputLoop {
   /** One frame: resolve, settle, encode, send, announce. Public so tests step it by hand. */
   tick(): void {
     const session = this.#options.store.currentSession();
-    const document = session?.document;
-    this.#document = document;
     const steppedAt = (
       this.#options.now ?? performance.now.bind(performance)
     )();
+    this.#options.repeats?.tick(steppedAt, 500 / this.rateHz);
+    const document = session?.document;
+    this.#document = document;
     const dt =
       this.#steppedAt === undefined ? 0 : (steppedAt - this.#steppedAt) / 1_000;
     this.#steppedAt = steppedAt;
@@ -247,6 +252,7 @@ export class OutputLoop {
     this.#unsubscribeStore?.();
     this.#unsubscribeDeltas?.();
     this.#unsubscribeEvents?.();
+    this.#options.repeats?.follow(undefined);
     this.#visuals.restart();
     this.#fades.restart();
     this.#delay.clear();

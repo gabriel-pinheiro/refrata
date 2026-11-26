@@ -18,7 +18,7 @@ Working from a shell
              layers <scene>,
              visuals [id] (the Catalog, or one Visual of it),
              presets, presets show <preset>,
-             controllers, macros, osc, get [path|Address], addresses,
+             controllers, macros, repeat <id|name> [on|off|toggle], osc, get [path|Address], addresses,
              commands, describe <command> (its payload fields; --json for
              the schema), dmx <universe> (the 512 bytes going out, runs
              grouped as <Nx value>; --map lists what each Fixture is
@@ -257,6 +257,7 @@ Working from a shell
 
   Addresses  controller/<id|name>/value       macro/<id|name>/run
              installation/blackout            installation/master
+             repeat/<id>/enabled
              tempo/bpm                        tempo/tap   tempo/sync
              scene/<id|name>/play             element/<fixture>/<key>/highlight
              fixture/<id|name>/action/<key>

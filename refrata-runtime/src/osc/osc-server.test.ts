@@ -137,6 +137,7 @@ describe("OSC and the composition", () => {
     expect(Object.keys(tree.CONTENTS)).toEqual([
       "controller",
       "macro",
+      "repeat",
       "tempo",
     ]);
     for (const address of [

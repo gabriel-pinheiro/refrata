@@ -11,6 +11,8 @@ import { createDrivers } from "../output/drivers.ts";
 import { OutputManager } from "../output/output-manager.ts";
 import { fakeSerialFactory, FTDI_PORT } from "../output/serial/fake-serial.ts";
 import beamJson from "../../../refrata-library/generic/beam-moving-head.refrata-fixture";
+import { InstallationTempo } from "../tempo/installation-tempo.ts";
+import { RepeatScheduler } from "./repeat-scheduler.ts";
 import { ActionTimeout } from "./action-timeout.ts";
 import { HighlightTimeout } from "./highlight-timeout.ts";
 import { TesterTimeout } from "./tester-timeout.ts";
@@ -142,6 +144,13 @@ describe("OutputLoop with Visuals", () => {
     run("address.edit", { address: "layer/fx/param/rate", value: 0 });
 
     let clock = 0;
+    const now = () => clock;
+    const tempo = new InstallationTempo(store, now);
+    const repeats = new RepeatScheduler(
+      now,
+      () => tempo.repeatGrid(),
+      () => undefined,
+    );
     const outputs = new OutputManager({
       drivers: createDrivers({
         serial: () => Promise.reject(new Error("none")),
@@ -152,8 +161,8 @@ describe("OutputLoop with Visuals", () => {
     const loop = new OutputLoop({
       store,
       outputs,
-      rateHz: 0.001,
-      now: () => clock,
+      now,
+      repeats,
     });
     loop.start();
     const litPanels = (): string[] => {
@@ -169,7 +178,16 @@ describe("OutputLoop with Visuals", () => {
     expect(litPanels()).toEqual(["strobe/panel-2"]);
     run("address.trigger", { address: "scene/verse/play" });
     expect(litPanels()).toEqual(["strobe/panel-1"]);
+    run("macro.create", {
+      id: "advance",
+      actions: [{ kind: "trigger", address: "layer/fx/cue/step" }],
+    });
+    run("repeat.create", { id: "r", macroId: "advance", division: "1/16" });
+    run("address.set", { address: "repeat/r/enabled", value: true });
+    expect(litPanels()).toEqual(["strobe/panel-1"]); // 100 ms, still before the nearest frame.
+    expect(litPanels()).toEqual(["strobe/panel-2"]); // 125 ms, the Cue steps this frame.
     await loop.close();
+    tempo.close();
   });
 });
 

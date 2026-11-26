@@ -21,6 +21,7 @@ import { HighlightTimeout } from "./rig/highlight-timeout.ts";
 import { TesterTimeout } from "./rig/tester-timeout.ts";
 import { FixtureLibrary } from "./rig/library.ts";
 import { OutputLoop } from "./rig/output-loop.ts";
+import { RepeatScheduler } from "./rig/repeat-scheduler.ts";
 import { InstallationTempo } from "./tempo/installation-tempo.ts";
 
 export const RUNTIME_VERSION = "0.4.0";
@@ -82,7 +83,8 @@ export async function buildRuntime(
     drivers: options.outputDrivers ?? createDrivers(),
     log,
   });
-  const loop = new OutputLoop({ store, outputs });
+  const repeats = new RepeatScheduler(tempo.now, () => tempo.repeatGrid(), log);
+  const loop = new OutputLoop({ store, outputs, repeats, now: tempo.now });
   const highlightTimeout = new HighlightTimeout(store);
   const actionTimeout = new ActionTimeout(store);
   const testerTimeout = new TesterTimeout(store);

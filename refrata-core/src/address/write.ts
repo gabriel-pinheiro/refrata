@@ -68,11 +68,21 @@ export function writeAddress(
   const problem = addressValueProblem(resolved, value);
   if (problem !== undefined)
     return { ok: false, error: `${resolved.label} ${problem}.` };
-  if (sameAddressValue(getAtPath(document, resolved.path), value))
+  const previous = getAtPath(document, resolved.path);
+  if (
+    sameAddressValue(
+      resolved.sparse ? (previous ?? resolved.default) : previous,
+      value,
+    )
+  )
     return { ok: true, patches: [], resolved };
   return {
     ok: true,
-    patches: [valuePatch(document, resolved.path, value)],
+    patches: [
+      resolved.sparse && sameAddressValue(value, resolved.default)
+        ? { op: "remove", path: resolved.path }
+        : valuePatch(document, resolved.path, value),
+    ],
     resolved,
   };
 }

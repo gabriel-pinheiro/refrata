@@ -8,8 +8,8 @@ The base is [Difracta](../difracta/docs/GLOSSARY.md): one Runtime holds one
 document, a web Studio edits it through commands, everything controllable is an
 Address, and performance input arrives over OSC/OSCQuery from a hub such as
 Chataigne. Terms Difracta already defines with the same meaning (Runtime, Studio,
-Command, Address, Revision, Inspector, Navigator, Group, Controller, Macro
-with its Run Mode and its actions' Chance, Autosave, Catalog, Parameter
+Command, Address, Revision, Inspector, Navigator, Group, Controller,
+Autosave, Catalog, Parameter
 Schema) are not repeated; only the terms that differ or are new are here.
 
 Five sections, read bottom-up: the wire, the fixture library, the Rig,
@@ -139,7 +139,7 @@ their own outputs the same way.
 Signed milliseconds by which the Runtime fires clock-driven events early
 so they land on the musical beat in the room. Add the Output Delay to
 the fixtures' own lag to arrive at this value. A negative value fires
-events late. It is saved with the Installation and applies only to events
+events late. It is saved with the Installation and applies to Repeats, the clock-driven events
 scheduled by Tempo. Output Delay holds every DMX Frame so manual hits can
 land with a late projector. Delay Compensation schedules predictable
 events against the musical grid.
@@ -1262,6 +1262,26 @@ after Resolve, before Encoding. Saved with the Installation and an Address,
 linkable to a Controller, since a grand master on a hub fader is the first
 thing a show asks for. Anything finer ("all colours", "the floor package") is
 a Look Layer or a Filter Layer targeting a Set of every Fixture or a smaller one.
+
+### Macro
+
+An ordered list of actions that performs one hit when its `macro/<id>/run`
+Address fires. Each action sets, toggles or triggers an Address. A Macro's Run
+Mode picks every action, one at random, some at random, or the next in sequence.
+Each picked action can have its own Chance of firing. A Macro can own Repeats
+that run it on the Tempo grid.
+
+### Repeat
+
+Runs its Macro at every point of a grid from the Installation Tempo while
+enabled. A hub can set the switch for as long as a pad is held, or toggle it
+with each press. The `repeat/<id>/enabled` Address is show state. It starts
+off when the Installation opens and is never saved. Repeats fire early by
+Delay Compensation on the output frame nearest the compensated time.
+
+**Division** selects the distance between the grid's points: 1/16, 1/8, 1/4,
+1/2, 1 bar, 2 bars, 1/8T or 1/16T. The grid starts at the clock's beat index
+zero. **Off-beat** moves each point forward by half the Division.
 
 ### Tempo
 

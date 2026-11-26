@@ -370,6 +370,7 @@ describe("DocumentStore", () => {
           actions: {},
           tester: null,
           sequence: {},
+          repeats: {},
         },
       }),
     );

@@ -17,6 +17,7 @@ import {
 import { layerEntity } from "./layer/layer-entity";
 import { macroEntity } from "./macro/macro-entity";
 import { presetEntity } from "./preset/preset-entity";
+import { repeatEntity } from "./repeat/repeat-entity";
 import { sceneEntity } from "./scene/scene-entity";
 import { setEntity } from "./set/set-entity";
 import { outputEntity, universeEntity } from "./universe/universe-entity";
@@ -71,6 +72,7 @@ export const entities = {
   layer: layerEntity,
   controller: controllerEntity,
   macro: macroEntity,
+  repeat: repeatEntity,
   fixtureType: fixtureTypeEntity,
   typeMode: typeModeEntity,
   typeChannel: typeChannelEntity,

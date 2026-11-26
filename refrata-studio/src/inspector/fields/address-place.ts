@@ -48,6 +48,8 @@ export function addressPlacer(
         return { group: "Presets", owner, rank: 3.5 };
       case "macro":
         return { group: "Macros", owner, rank: 4 };
+      case "repeat":
+        return { group: "Repeats", owner, rank: 5 };
       case "layer": {
         const layer = document.layers[id];
         if (layer === undefined) return undefined;

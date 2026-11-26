@@ -175,6 +175,7 @@ describe("live protocol", () => {
         bpm: 128,
         nextBeatInMs: expect.any(Number) as number,
         nextCount: 2,
+        nextBeatIndex: 1,
       },
     });
     expect(studioView.valueAt(["live", "osc", "port"])).toBeNull();

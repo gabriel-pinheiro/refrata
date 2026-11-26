@@ -315,12 +315,12 @@ and `_osc._udp` under the name "Refrata on <hostname>", so a hub such as
 Chataigne finds it and reconnects to it whatever Installation is open.
 
 The OSC tree has one leaf per Controller at `/controller/<id>`, one per
-Macro at `/macro/<id>`, and a fixed `/tempo` branch for BPM, Tap, Sync, Beat
-and Count. A fader reaches a value through a Controller linked to it
+Macro at `/macro/<id>`, one boolean switch per Repeat at `/repeat/<id>`, and a
+fixed `/tempo` branch for BPM, Tap, Sync, Beat and Count. A fader reaches a value through a Controller linked to it
 (a Layer's opacity, a Look Layer row, a Visual Parameter, Master); a button
 reaches anything else through a Macro (Scene play, a Cue, Blackout, a
-Layer's `enabled`), and a held pad is two Macros, one at press and one at
-release. "Make a Macro" on a Scene's or a Cue button's menu, or `refrata
+Layer's `enabled`). A held pad can run one Macro on press and another on
+release, or drive a Repeat switch directly. "Make a Macro" on a Scene's or a Cue button's menu, or `refrata
 macros add "Play Chorus" --trigger scene/Chorus/play`, makes the Macro a pad
 needs. A Macro's Run Mode picks which actions a run performs (all, one at
 random, some at random, or the next in sequence) and each action may carry a
@@ -328,7 +328,7 @@ Chance of firing once picked, so one pad can shimmer a wall of Cues at 40%
 each. Paths carry ids, so a rename never breaks a mapping; the name, with
 
 its Group, is the leaf's description. Controller values stream back to the
-clients that asked to LISTEN, as do Tempo BPM and musical beat feedback. See
+clients that asked to LISTEN, as do Repeat switches, Tempo BPM and musical beat feedback. See
 [Tempo](docs/tempo.md).
 
 ## Working from a shell

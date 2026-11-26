@@ -100,6 +100,9 @@ export const settings = {
     beatsPerBar: 4,
     beatPulseFraction: 0.15,
   },
+  repeat: {
+    defaultDivision: "1/4",
+  },
   fade: {
     /** The longest Layer Fade, in seconds; the range a linked fader spans. */
     maxSeconds: 30,

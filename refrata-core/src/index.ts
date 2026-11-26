@@ -20,6 +20,7 @@ export * from "./document/fixture-sets.ts";
 export * from "./document/tags.ts";
 export * from "./document/targets.ts";
 export * from "./document/macros.ts";
+export * from "./document/repeats.ts";
 export * from "./document/tree.ts";
 export * from "./document/names.ts";
 export * from "./document/order.ts";

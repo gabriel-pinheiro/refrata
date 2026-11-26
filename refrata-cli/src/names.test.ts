@@ -33,6 +33,7 @@ function stage(): Document {
     ],
     ["macro.create", { id: "mac_hit", name: "Hit" }],
     ["macro.create", { id: "mac_g", kind: "group", name: "Looks" }],
+    ["repeat.create", { id: "r", macroId: "mac_hit", division: "1/8" }],
   ] as const) {
     const result = executeCommand(registry, document, name, payload);
     if (!result.ok) throw new Error(result.error);
@@ -261,4 +262,29 @@ describe("resolvePayloadNames", () => {
       "layer/base/cue/step",
     );
   });
+});
+
+it("resolves Repeat names with divisions in commands and Addresses", () => {
+  const document = stage();
+  expect(resolvePathNames(document, "repeats/Hit 1/8")).toBe("repeats/r");
+  expect(resolvePathNames(document, "repeats/Hit 1/8/division")).toBe(
+    "repeats/r/division",
+  );
+  expect(resolveAddressNames(document, "repeat/Hit 1/8/enabled")).toBe(
+    "repeat/r/enabled",
+  );
+  expect(
+    resolvePayloadNames(document, "repeat.update", {
+      id: "Hit 1/8",
+      macroId: "Hit",
+    }),
+  ).toEqual({ id: "r", macroId: "mac_hit" });
+  expect(
+    resolvePayloadNames(document, "repeat.create", {
+      id: "new",
+      macroId: "Hit",
+      division: "1/4",
+      after: "Hit 1/8",
+    }),
+  ).toEqual({ id: "new", macroId: "mac_hit", division: "1/4", after: "r" });
 });

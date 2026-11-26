@@ -22,6 +22,7 @@ const labels: Record<OrderedTableName, string> = {
   controllers: "Controller",
   presets: "Preset",
   macros: "Macro",
+  repeats: "Repeat",
 };
 
 /** Places an entity right after a sibling (or first) among its siblings: its table, or its parent's children. */
