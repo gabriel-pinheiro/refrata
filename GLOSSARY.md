@@ -134,6 +134,19 @@ Installation, since it describes the room, and not an Address.
 **Elsewhere:** no counterpart in QLC+ or grandMA3; media servers delay
 their own outputs the same way.
 
+### Delay Compensation
+
+Signed milliseconds by which the Runtime fires clock-driven events early
+so they land on the musical beat in the room. Add the Output Delay to
+the fixtures' own lag to arrive at this value. A negative value fires
+events late. It is saved with the Installation and applies only to events
+scheduled by Tempo. Output Delay holds every DMX Frame so manual hits can
+land with a late projector. Delay Compensation schedules predictable
+events against the musical grid.
+
+**Elsewhere:** no direct counterpart in the QLC+ or grandMA3 output delay
+terminology.
+
 ## 2. Library
 
 ### Fixture Library
@@ -1248,8 +1261,17 @@ The Installation's grand master: one number from 0 to 1 that scales every `dimme
 after Resolve, before Encoding. Saved with the Installation and an Address,
 linkable to a Controller, since a grand master on a hub fader is the first
 thing a show asks for. Anything finer ("all colours", "the floor package") is
-a Look Layer or a Filter Layer targeting a Set of every Fixture or a smaller one; no
-other global controls exist.
+a Look Layer or a Filter Layer targeting a Set of every Fixture or a smaller one.
+
+### Tempo
+
+The Installation's beat clock: a BPM, a phase that says when beats land,
+and a four-beat bar. BPM is saved with the Installation. Phase lives in
+the Runtime and starts at beat 1 when the Installation opens.
+**Tap** (`tempo/tap`) means “a beat is now” and keeps the nearest beat's
+place in the bar. **Sync** (`tempo/sync`) means “beat 1 of the bar is now”
+and reanchors the grid at the current BPM. The clock runs regardless of the
+playing Scene or Blackout. See [Tempo](docs/tempo.md).
 
 ## 5. Rig View
 
@@ -1323,7 +1345,6 @@ Never saved.
 - **Multiple active Scenes** with an order between them.
 - **Generated Controller**: a Controller whose value comes from an LFO, an
   envelope or audio instead of a hand or a hub, linkable like any Controller.
-- **Tempo**: an Installation-level rate that Visuals may sync to.
 - **Pointing**: a mover aimed at a point on stage, from its Position and
   orientation; see docs/moving-heads-and-geometry.md.
 - **Multipatch**: a second Patch that mirrors a Fixture's output elsewhere.

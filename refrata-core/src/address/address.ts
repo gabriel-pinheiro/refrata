@@ -34,6 +34,8 @@ import { definitionAddress } from "./definition-address.ts";
 import { layerPatterns } from "./layer-addresses.ts";
 import { presetPatterns } from "./preset-addresses.ts";
 import { PERCENT } from "./ranges.ts";
+import { DEFAULT_TEMPO } from "../document/tempo.ts";
+import { tempoPatterns } from "./tempo-addresses.ts";
 import { visualPatterns } from "./visual-addresses.ts";
 
 /**
@@ -75,6 +77,8 @@ export interface ResolvedAddress {
   readonly default?: AddressValue;
   readonly range?: NumberRange;
   readonly options?: readonly ChoiceOption[];
+  /** A value written only through performance, without authoring or Links. */
+  readonly performanceOnly?: boolean;
 }
 
 /** What resolving needs from a Document: the tables that own Addresses. */
@@ -100,6 +104,7 @@ export function addressSource(partial: Partial<AddressSource>): AddressSource {
       activeScene: null,
       master: 1,
       outputDelayMs: 0,
+      tempo: DEFAULT_TEMPO,
     },
     controllers: {},
     presets: {},
@@ -215,6 +220,7 @@ const patterns: readonly AddressPattern[] = [
     }),
     list: () => [[]],
   },
+  ...tempoPatterns,
   {
     // Held highlight of one Element: performance state, never saved.
     pattern: ["element", "*", "*", "highlight"],
@@ -423,7 +429,11 @@ export function linkable(
   resolved: ResolvedAddress,
   kind: "number" | "color",
 ): boolean {
-  if (!LINKABLE_TABLES.includes(resolved.path[0] ?? "")) return false;
+  if (
+    resolved.performanceOnly ||
+    !LINKABLE_TABLES.includes(resolved.path[0] ?? "")
+  )
+    return false;
   return kind === "number"
     ? resolved.type === "number" || resolved.type === "boolean"
     : resolved.type === "color";

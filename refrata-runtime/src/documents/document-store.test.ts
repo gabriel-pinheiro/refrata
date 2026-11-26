@@ -265,6 +265,7 @@ describe("DocumentStore", () => {
       activeScene: null,
       master: 1,
       outputDelayMs: 0,
+      tempo: { bpm: 128, compensationMs: 0 },
     });
     expect(await listAutosaves(filePath)).toEqual([]);
     expect(

@@ -21,6 +21,7 @@ import { HighlightTimeout } from "./rig/highlight-timeout.ts";
 import { TesterTimeout } from "./rig/tester-timeout.ts";
 import { FixtureLibrary } from "./rig/library.ts";
 import { OutputLoop } from "./rig/output-loop.ts";
+import { InstallationTempo } from "./tempo/installation-tempo.ts";
 
 export const RUNTIME_VERSION = "0.4.0";
 
@@ -64,10 +65,17 @@ export async function buildRuntime(
     autosaveIntervalMs: config.autosaveIntervalMs,
     log,
   });
+  const tempo = new InstallationTempo(store);
   const osc =
     config.oscPort === undefined
       ? undefined
-      : new OscServer({ store, port: config.oscPort, host: config.host, log });
+      : new OscServer({
+          store,
+          tempo,
+          port: config.oscPort,
+          host: config.host,
+          log,
+        });
   const library = new FixtureLibrary(log);
   await library.load(config.libraryDir);
   const outputs = new OutputManager({
@@ -86,6 +94,7 @@ export async function buildRuntime(
     documents: config.documents,
     log,
     osc,
+    tempo,
     library,
     loop,
     outputs,
@@ -168,6 +177,7 @@ export async function buildRuntime(
     },
     async close() {
       live.close();
+      tempo.close();
       highlightTimeout.close();
       actionTimeout.close();
       testerTimeout.close();

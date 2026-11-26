@@ -10,6 +10,7 @@ import {
 import { ColorSchema } from "../parameters.ts";
 import { settings } from "../settings.ts";
 import { DEFAULT_ORDER_KEY } from "./order.ts";
+import { DEFAULT_TEMPO, TempoSchema } from "./tempo.ts";
 import {
   FixtureSchema,
   OutputSchema,
@@ -77,6 +78,7 @@ export const InstallationSchema = z
     master: z.number().min(0).max(1).default(1),
     /** The Output Delay: how long every DMX Frame is held before the Outputs send it, in milliseconds. */
     outputDelayMs: z.number().min(0).max(settings.output.maxDelayMs).default(0),
+    tempo: TempoSchema.default(DEFAULT_TEMPO),
   })
   .strict();
 export type Installation = Entity<typeof InstallationSchema, InstallationId>;
@@ -359,6 +361,7 @@ export function emptyDocument(name: string): Document {
       activeScene: null,
       master: 1,
       outputDelayMs: 0,
+      tempo: { ...DEFAULT_TEMPO },
     },
     universes: {
       [universeId]: {

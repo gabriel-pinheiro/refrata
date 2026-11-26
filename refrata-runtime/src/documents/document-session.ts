@@ -253,7 +253,7 @@ export class DocumentSession {
       });
     }
     // Dirty means the saved part differs from the file, whichever channel
-    // changed it: an OSC Controller move counts, Blackout does not.
+    // changed it: an OSC Controller move or a Tap counts, Blackout does not.
     if (result.patches.some((patch) => patch.path[0] !== "operational"))
       this.#changed();
     return {

@@ -171,12 +171,18 @@ describe("live protocol", () => {
       outputs: {},
       dmx: { rateHz: 40, fps: 0 },
       fixtureTypes: {},
+      tempo: {
+        bpm: 128,
+        nextBeatInMs: expect.any(Number) as number,
+        nextCount: 2,
+      },
     });
     expect(studioView.valueAt(["live", "osc", "port"])).toBeNull();
     expect(cliView.liveState.get()).toEqual({
       osc: { port: null, listeners: 0 },
       outputs: {},
       dmx: { rateHz: 0, fps: 0 },
+      tempo: null,
       fixtureTypes: {},
     });
     studio.close();

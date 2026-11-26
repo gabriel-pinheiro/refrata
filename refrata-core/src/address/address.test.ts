@@ -101,6 +101,9 @@ describe("addresses", () => {
     expect(listAddresses(stage()).map((entry) => entry.address)).toEqual([
       "installation/blackout",
       "installation/master",
+      "tempo/bpm",
+      "tempo/tap",
+      "tempo/sync",
       "macro/hit/run",
       "controller/energy/value",
       "controller/tint/value",

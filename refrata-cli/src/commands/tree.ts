@@ -30,7 +30,7 @@ export function registerTree(program: Command, cli: Cli): void {
   program
     .command("osc")
     .description(
-      "List the OSC tree a hub such as Chataigne binds to: one leaf per Controller (float 0–1 or RGBA colour) and per Macro (impulse), each described by its name with its Group. Nothing else is on the tree: a fader reaches a value through a Controller linked to it, a button reaches anything else through a Macro.",
+      "List the OSC tree a hub such as Chataigne binds to: one leaf per Controller (float 0–1 or RGBA colour) and per Macro (impulse), each described by its name with its Group. The fixed /tempo branch carries BPM, Tap, Sync, Beat and Count.",
     )
     .action(() =>
       cli.withDocument(async (client, summary) => {
@@ -63,6 +63,16 @@ export function registerTree(program: Command, cli: Cli): void {
                   },
                 ],
           ),
+          {
+            path: "/tempo/bpm",
+            type: "f",
+            description: "BPM",
+            value: document.installation.tempo.bpm,
+          },
+          { path: "/tempo/tap", type: "I", description: "Tap" },
+          { path: "/tempo/sync", type: "I", description: "Sync" },
+          { path: "/tempo/beat", type: "T", description: "Beat" },
+          { path: "/tempo/count", type: "i", description: "Count" },
         ];
         cli.print({ osc: live.osc, leaves }, () =>
           [

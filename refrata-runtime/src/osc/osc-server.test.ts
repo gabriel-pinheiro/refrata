@@ -92,6 +92,11 @@ describe("OSC tree", () => {
       ["/controller/tint", "Looks · Tint", "r"],
       ["/controller/energy", "Energy", "f"],
       ["/macro/hit", "Hit", "I"],
+      ["/tempo/bpm", "BPM", "f"],
+      ["/tempo/tap", "Tap", "I"],
+      ["/tempo/sync", "Sync", "I"],
+      ["/tempo/beat", "Beat", "T"],
+      ["/tempo/count", "Count", "i"],
     ]);
     const tree = buildTree(document);
     expect(tree.CONTENTS?.controller?.CONTENTS?.energy).toMatchObject({
@@ -109,7 +114,7 @@ describe("OSC tree", () => {
 });
 
 describe("OSC and the composition", () => {
-  it("refuses every path but a Controller's and a Macro's, and a Macro plays the Scene", async () => {
+  it("refuses direct composition paths, and a Macro plays the Scene", async () => {
     const session = store.currentSession();
     if (session === undefined) throw new Error("no session");
     for (const [name, payload] of [
@@ -129,7 +134,11 @@ describe("OSC and the composition", () => {
     }
     await wait(20);
     const tree = (await get("/")) as { CONTENTS: Record<string, unknown> };
-    expect(Object.keys(tree.CONTENTS)).toEqual(["controller", "macro"]);
+    expect(Object.keys(tree.CONTENTS)).toEqual([
+      "controller",
+      "macro",
+      "tempo",
+    ]);
     for (const address of [
       "/scene/chorus/play",
       "/installation/master",

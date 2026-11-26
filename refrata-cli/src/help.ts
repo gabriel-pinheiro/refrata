@@ -22,7 +22,7 @@ Working from a shell
              commands, describe <command> (its payload fields; --json for
              the schema), dmx <universe> (the 512 bytes going out, runs
              grouped as <Nx value>; --map lists what each Fixture is
-             patched over and the free gaps between), master, delay.
+             patched over and the free gaps between), master, delay, tempo.
 
   Rig        fixtures add <typeKey> <modeKey> [--name] [--universe]
              [--address] [--unpatched]  adds a Fixture of a type the
@@ -210,8 +210,14 @@ Working from a shell
              drops it. Playing the playing Scene again restarts every
              Visual in it.
 
+  Tempo      tempo  reads BPM, Delay Compensation and beat count.
+             tempo <bpm>  sets the rate (20–300), saved on the next save.
+             tempo tap  marks a beat; tempo sync marks beat 1.
+             tempo compensation <ms>  sets Delay Compensation (−1000..1000).
+             Positive fires tempo events early, negative fires them late.
+
   Hub        osc  lists what a hub such as Chataigne sees: one leaf per
-             Controller and one per Macro, nothing else. A fader is a
+             Controller, one per Macro, and the fixed /tempo leaves. A fader is a
              Controller linked to a value (link); a button is a Macro.
              macros add <name> --trigger scene/Chorus/play  makes the Macro
              a pad needs; --trigger layer/Chase/cue/step fires a Cue. A held
@@ -251,6 +257,7 @@ Working from a shell
 
   Addresses  controller/<id|name>/value       macro/<id|name>/run
              installation/blackout            installation/master
+             tempo/bpm                        tempo/tap   tempo/sync
              scene/<id|name>/play             element/<fixture>/<key>/highlight
              fixture/<id|name>/action/<key>
              layer/<id|name>/opacity          layer/<id|name>/enabled

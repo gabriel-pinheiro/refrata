@@ -1,5 +1,6 @@
 export * from "./ids.ts";
 export * from "./settings.ts";
+export * from "./document/tempo.ts";
 export * from "./parameters.ts";
 export * from "./document/controllers.ts";
 export * from "./document/document.ts";

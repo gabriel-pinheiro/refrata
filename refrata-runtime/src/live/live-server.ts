@@ -24,6 +24,7 @@ import type { DocumentStore } from "../documents/document-store.ts";
 import type { OutputManager } from "../output/output-manager.ts";
 import type { FixtureLibrary } from "../rig/library.ts";
 import type { OutputLoop } from "../rig/output-loop.ts";
+import type { InstallationTempo } from "../tempo/installation-tempo.ts";
 import { AttachedSession } from "./attached-session.ts";
 import { documentsModeFor, pinnedRefusal } from "./documents-mode.ts";
 import { FrameStream } from "./frame-streams.ts";
@@ -49,6 +50,7 @@ interface ClientSession {
   readonly subscriptions: Map<string, { readonly live: boolean }>;
   pendingDeltas: DocumentDelta[];
   pendingLive: Patch[];
+  pendingTempo: boolean;
   pendingEvents: DocumentEvent[];
   flushScheduled: boolean;
   /** The session's Resolved Stream, idle until it names Fixtures. */
@@ -77,6 +79,7 @@ export interface LiveServerOptions {
         onChange(listener: (state: OscLive) => void): () => void;
       }
     | undefined;
+  readonly tempo?: InstallationTempo;
   readonly library: FixtureLibrary;
   readonly loop: OutputLoop;
   readonly outputs: OutputManager;
@@ -104,6 +107,7 @@ export class LiveServer {
   readonly #sessions = new Set<ClientSession>();
   readonly #options: LiveServerOptions;
   readonly #unsubscribeStore: () => void;
+  readonly #unsubscribeTempo: (() => void) | undefined;
   readonly #unsubscribeOsc: (() => void) | undefined;
   readonly #unsubscribeOutputs: () => void;
   readonly #unsubscribeStandings: (() => void) | undefined;
@@ -130,6 +134,15 @@ export class LiveServer {
         }
       this.#broadcast({ type: "document", summary: options.store.current() });
       if (followed === "swapped") this.#resnapshot();
+    });
+    this.#unsubscribeTempo = options.tempo?.onLive(() => {
+      const id = this.#attached.id;
+      if (id === undefined) return;
+      for (const session of this.#sessions) {
+        if (session.subscriptions.get(id)?.live !== true) continue;
+        session.pendingTempo = true;
+        this.#scheduleFlush(session);
+      }
     });
     this.#unsubscribeOsc = options.osc?.onChange((state) =>
       this.#fanOutLive([{ op: "set", path: ["osc"], value: state }]),
@@ -166,12 +179,14 @@ export class LiveServer {
       outputs: this.#options.outputs.statuses(),
       dmx: this.#options.loop.live(),
       fixtureTypes: this.#options.standings?.state() ?? {},
+      tempo: this.#options.tempo?.live() ?? null,
     };
   }
 
   close(): void {
     this.#unsubscribeStore();
     this.#unsubscribeOsc?.();
+    this.#unsubscribeTempo?.();
     this.#unsubscribeOutputs();
     this.#unsubscribeStandings?.();
     this.#unsubscribeLoop();
@@ -192,6 +207,7 @@ export class LiveServer {
       subscriptions: new Map(),
       pendingDeltas: [],
       pendingLive: [],
+      pendingTempo: false,
       pendingEvents: [],
       flushScheduled: false,
       stream: new ResolvedStream((message) => {
@@ -332,6 +348,18 @@ export class LiveServer {
     const live = session.pendingLive;
     session.pendingLive = [];
     const attachedId = this.#attached.id;
+    if (
+      session.pendingTempo &&
+      attachedId !== undefined &&
+      session.subscriptions.get(attachedId)?.live === true
+    ) {
+      live.push({
+        op: "set",
+        path: ["tempo"],
+        value: this.#options.tempo?.live() ?? null,
+      });
+    }
+    session.pendingTempo = false;
     if (live.length > 0 && attachedId !== undefined) {
       this.#send(session, {
         type: "live",
@@ -469,6 +497,7 @@ export class LiveServer {
       (delta) => delta.documentId !== documentId,
     );
     session.pendingLive = [];
+    session.pendingTempo = false;
     this.#send(session, {
       type: "snapshot",
       documentId,

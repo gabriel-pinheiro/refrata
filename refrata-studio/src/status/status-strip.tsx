@@ -25,6 +25,8 @@ import { BlackoutToggle } from "@/menu/blackout-toggle";
 import { useInPageBar } from "@/menu/use-in-page-bar";
 import { useSelectionIfAny } from "@/selection/selection";
 
+import { TempoStatus } from "./tempo-status";
+
 /** Bottom strip: runtime connection, save state, which Scene is edited versus playing, Master, the Output Delay, the OSC door, the DMX Tester's hold and blackout at a glance. */
 export function StatusStrip() {
   const client = useClient();
@@ -65,6 +67,7 @@ export function StatusStrip() {
       </span>
       {view !== undefined && <EditingWarning view={view} />}
       {view !== undefined && <DocumentStatus view={view} />}
+      {view !== undefined && <TempoStatus view={view} />}
       {view !== undefined && !inPageBar && (
         <BlackoutToggle view={view} className="py-0 text-[0.6875rem]" />
       )}

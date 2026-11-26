@@ -9,6 +9,7 @@ const base: LiveState = {
   outputs: {},
   dmx: { rateHz: 40, fps: 40 },
   fixtureTypes: {},
+  tempo: null,
 };
 
 describe("liveStatus", () => {

@@ -39,6 +39,7 @@ export class DocumentView {
   readonly document: Signal<Document | undefined>;
   readonly liveState: Signal<LiveState>;
   readonly revision: Signal<number>;
+  #tempoReceivedAt = 0;
   readonly #pathListeners = new Map<string, Set<() => void>>();
   readonly #eventListeners = new Set<(address: string) => void>();
   /** Resolved values by Element reference, for the Fixtures being streamed. */
@@ -66,6 +67,11 @@ export class DocumentView {
     this.document = new Signal<Document | undefined>(undefined);
     this.liveState = new Signal<LiveState>(EMPTY_LIVE_STATE);
     this.revision = new Signal(0);
+  }
+
+  /** Local steady time when the current Tempo sample arrived. */
+  get tempoReceivedAt(): number {
+    return this.#tempoReceivedAt;
   }
 
   get(): Document | undefined {
@@ -295,6 +301,7 @@ export class DocumentView {
     revision: number,
     live: LiveState = EMPTY_LIVE_STATE,
   ): void {
+    this.#tempoReceivedAt = performance.now();
     this.document.set(document);
     this.liveState.set(live);
     this.revision.set(revision);
@@ -320,6 +327,8 @@ export class DocumentView {
 
   /** Live patches are relative to the live root and carry no revision. */
   applyLive(patches: readonly Patch[]): void {
+    if (patches.some(({ path }) => pathsOverlap(path, ["tempo"])))
+      this.#tempoReceivedAt = performance.now();
     this.liveState.set(applyPatches(this.liveState.get(), patches));
     this.#notify(patches.map((patch) => [LIVE_ROOT, ...patch.path]));
   }

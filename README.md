@@ -37,10 +37,9 @@ for electronic music, Meter, Counter, Timer, Reveal and Roulette for game
 show stages. A Visual may now name the Blend Mode a new Layer of it starts
 with; Shutter and Pump ask for Multiply.
 
-Slice 5 of the build, "the hub": the OSC door carries Controllers and Macros
-only, as Difracta's does, a Macro takes any Address from Studio's picker
-(Scene play, Layer Addresses, Cues), and "Make a Macro" on a Scene or a Cue
-makes the one a hub's pad needs.
+Slice 5 of the build, "the hub": the OSC door carries Controllers and Macros.
+A Macro takes any Address from Studio's picker (Scene play, Layer Addresses,
+Cues), and "Make a Macro" on a Scene or a Cue makes the one a hub's pad needs.
 
 Slice 4, "Visuals", underneath: Visual Layers running a Visual from the
 Catalog (LFO, Shimmer, Chase, Rainbow, Static Number, Static Color, Figure)
@@ -94,6 +93,8 @@ The design the rest is built against is in `GLOSSARY.md` and `docs/`.
   mover walked through the model, and the road to positions.
 - [docs/geometry-visuals.md](docs/geometry-visuals.md), Visuals that read
   where their Targets are: the Frame, a Target's point, pose and figure.
+- [docs/tempo.md](docs/tempo.md), the Installation beat clock, Tap, Sync,
+  Delay Compensation and beat feedback.
 - [docs/transitions.md](docs/transitions.md), how time enters a show: the
   Layer Fade, and the Selector Group idea.
 - [docs/comparison-walkthrough.md](docs/comparison-walkthrough.md), one look
@@ -313,9 +314,9 @@ port, 9100 by default, and announces itself with Zeroconf as `_oscjson._tcp`
 and `_osc._udp` under the name "Refrata on <hostname>", so a hub such as
 Chataigne finds it and reconnects to it whatever Installation is open.
 
-The OSC tree is what Difracta's is: one leaf per Controller at
-`/controller/<id>` and one per Macro at `/macro/<id>`, and the door refuses
-every other path. A fader reaches a value through a Controller linked to it
+The OSC tree has one leaf per Controller at `/controller/<id>`, one per
+Macro at `/macro/<id>`, and a fixed `/tempo` branch for BPM, Tap, Sync, Beat
+and Count. A fader reaches a value through a Controller linked to it
 (a Layer's opacity, a Look Layer row, a Visual Parameter, Master); a button
 reaches anything else through a Macro (Scene play, a Cue, Blackout, a
 Layer's `enabled`), and a held pad is two Macros, one at press and one at
@@ -327,7 +328,8 @@ Chance of firing once picked, so one pad can shimmer a wall of Cues at 40%
 each. Paths carry ids, so a rename never breaks a mapping; the name, with
 
 its Group, is the leaf's description. Controller values stream back to the
-clients that asked to LISTEN.
+clients that asked to LISTEN, as do Tempo BPM and musical beat feedback. See
+[Tempo](docs/tempo.md).
 
 ## Working from a shell
 

@@ -15,6 +15,8 @@ import { NumberField } from "@/inspector/fields/number-field";
 import { useRowLinks } from "@/inspector/fields/use-row-links";
 import { useCommand, useDocumentPath } from "@/lib/client";
 
+import { TempoSection } from "./tempo-section";
+
 /** One DMX Frame's share of the Output Delay, in milliseconds. */
 const FRAME_MS = 1_000 / settings.output.rateHz;
 
@@ -66,6 +68,7 @@ export function InstallationInspector({
             : `Playing “${active.name}”.`}
         </p>
       </InspectorSection>
+      <TempoSection view={view} />
       <InspectorSection storageKey="output" label="Output">
         <NumberField
           label="Delay"

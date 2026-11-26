@@ -1,3 +1,4 @@
+import { settings } from "@refrata/core";
 import { z } from "zod";
 
 /**
@@ -5,8 +6,8 @@ import { z } from "zod";
  * subscribers that ask for it (`subscribe` with `live: true`) but never
  * written to the file, never in undo history, and never versioned by the
  * document revision. It holds the OSC door's state, each Output's status,
- * the output loop's rate, and how each Fixture Type that came from the
- * library stands against it.
+ * the output loop's rate, Tempo, and how each Fixture Type that came from
+ * the library stands against it.
  */
 
 /** The runtime's OSC door: which port, and how many OSCQuery clients listen for values. */
@@ -54,11 +55,21 @@ export const FIXTURE_TYPE_STANDINGS = [
 ] as const;
 export const FixtureTypeStandingSchema = z.enum(FIXTURE_TYPE_STANDINGS);
 
+export const TempoLiveSchema = z
+  .object({
+    bpm: z.number().min(settings.tempo.minBpm).max(settings.tempo.maxBpm),
+    nextBeatInMs: z.number().nonnegative(),
+    nextCount: z.number().int().min(1).max(settings.tempo.beatsPerBar),
+  })
+  .strict();
+export type TempoLive = z.infer<typeof TempoLiveSchema>;
+
 export const LiveStateSchema = z
   .object({
     osc: OscLiveSchema,
     outputs: z.record(z.string(), OutputStatusSchema),
     dmx: DmxLiveSchema,
+    tempo: TempoLiveSchema.nullable().default(null),
     /** By Fixture Type key, every type of the Installation whose origin is the library. */
     fixtureTypes: z.record(z.string(), FixtureTypeStandingSchema),
   })
@@ -69,5 +80,6 @@ export const EMPTY_LIVE_STATE: LiveState = {
   osc: { port: null, listeners: 0 },
   outputs: {},
   dmx: { rateHz: 0, fps: 0 },
+  tempo: null,
   fixtureTypes: {},
 };

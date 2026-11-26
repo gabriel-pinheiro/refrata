@@ -23,6 +23,7 @@ import { fixtureTagsAdd } from "./fixture.tags.add.ts";
 import { fixtureTagsRemove } from "./fixture.tags.remove.ts";
 import { fixtureUngroup } from "./fixture.ungroup.ts";
 import { fixtureUpdate } from "./fixture.update.ts";
+import { installationTempoCompensation } from "./installation.tempo.compensation.ts";
 import { installationDelay } from "./installation.delay.ts";
 import { installationRename } from "./installation.rename.ts";
 import { layerBindingSet } from "./layer.binding.set.ts";
@@ -134,6 +135,7 @@ import { universeRename } from "./universe.rename.ts";
 export const builtInCommands: readonly CommandDefinition<never>[] = [
   installationRename,
   installationDelay,
+  installationTempoCompensation,
   universeCreate,
   universeRename,
   universeRemove,
